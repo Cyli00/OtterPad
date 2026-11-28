@@ -133,10 +133,21 @@ fn imports_all_retained_data_resumes_and_never_overwrites_user_edits() {
             "figures/asset.png",
             "mineru.exports.zip",
         ] {
+            let legacy = root.path().join("library").join(id).join(name);
             assert_eq!(
                 fs::read(dir.join(name)).unwrap(),
-                fs::read(root.path().join("library").join(id).join(name)).unwrap()
+                fs::read(&legacy).unwrap()
             );
+            // Same volume: the asset is linked, not duplicated on disk.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                let (new, old) = (
+                    fs::metadata(dir.join(name)).unwrap(),
+                    fs::metadata(&legacy).unwrap(),
+                );
+                assert_eq!((new.dev(), new.ino()), (old.dev(), old.ino()), "{name}");
+            }
         }
         assert!(!dir.join(".reader.html").exists());
     }
@@ -233,5 +244,22 @@ fn failed_document_sql_after_file_publication_is_retryable_and_keeps_other_docum
                 .file_name()
                 .to_string_lossy()
                 .starts_with(".migrate-previous"))
+    );
+}
+
+#[test]
+fn rewriting_a_migrated_asset_never_writes_through_into_legacy_data() {
+    let root = tempdir().unwrap();
+    drop(legacy(root.path()));
+    let mut storage = Storage::open(root.path()).unwrap();
+    let report =
+        migrate::run(&mut storage, root.path(), &CancellationToken::new(), |_| {}).unwrap();
+    assert!(report.complete);
+    let migrated = storage.directory().join("library/a/chats/session.json");
+    otter_core::files::atomic_write(&migrated, b"edited in v2").unwrap();
+    assert_eq!(fs::read(&migrated).unwrap(), b"edited in v2");
+    assert_eq!(
+        fs::read(root.path().join("library/a/chats/session.json")).unwrap(),
+        b"{\"user\":\"a saved conversation\"}"
     );
 }
