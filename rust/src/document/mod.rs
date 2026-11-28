@@ -3,8 +3,8 @@ mod headings;
 pub mod references;
 pub mod regions;
 pub mod structure;
-pub(crate) mod table;
-pub use table::{Table, TableCell};
+pub mod table;
+pub use table::{Table, TableCell, TableFormat};
 
 use std::collections::BTreeMap;
 

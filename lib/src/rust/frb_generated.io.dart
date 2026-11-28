@@ -645,7 +645,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PdfAttachment> dco_decode_list_pdf_attachment(dynamic raw);
 
   @protected
+  List<PdfBlockGlyph> dco_decode_list_pdf_block_glyph(dynamic raw);
+
+  @protected
+  List<PdfBlockGlyphs> dco_decode_list_pdf_block_glyphs(dynamic raw);
+
+  @protected
   List<PdfChar> dco_decode_list_pdf_char(dynamic raw);
+
+  @protected
+  List<PdfTextBlock> dco_decode_list_pdf_text_block(dynamic raw);
 
   @protected
   List<PositionedLine> dco_decode_list_positioned_line(dynamic raw);
@@ -688,6 +697,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<StorageUsage> dco_decode_list_storage_usage(dynamic raw);
+
+  @protected
+  List<Table> dco_decode_list_table(dynamic raw);
 
   @protected
   List<TableCell> dco_decode_list_table_cell(dynamic raw);
@@ -828,6 +840,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_usize(dynamic raw);
 
   @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw);
+
+  @protected
   OtterError dco_decode_otter_error(dynamic raw);
 
   @protected
@@ -843,6 +858,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PdfAttachment dco_decode_pdf_attachment(dynamic raw);
 
   @protected
+  PdfBlockGlyph dco_decode_pdf_block_glyph(dynamic raw);
+
+  @protected
+  PdfBlockGlyphs dco_decode_pdf_block_glyphs(dynamic raw);
+
+  @protected
   PdfChar dco_decode_pdf_char(dynamic raw);
 
   @protected
@@ -853,6 +874,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PdfSource dco_decode_pdf_source(dynamic raw);
+
+  @protected
+  PdfTextBlock dco_decode_pdf_text_block(dynamic raw);
 
   @protected
   PixelRect dco_decode_pixel_rect(dynamic raw);
@@ -955,6 +979,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TableCell dco_decode_table_cell(dynamic raw);
+
+  @protected
+  TableFormat dco_decode_table_format(dynamic raw);
 
   @protected
   TextRegion dco_decode_text_region(dynamic raw);
@@ -1710,7 +1737,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PdfBlockGlyph> sse_decode_list_pdf_block_glyph(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PdfBlockGlyphs> sse_decode_list_pdf_block_glyphs(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PdfChar> sse_decode_list_pdf_char(SseDeserializer deserializer);
+
+  @protected
+  List<PdfTextBlock> sse_decode_list_pdf_text_block(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<PositionedLine> sse_decode_list_positioned_line(
@@ -1765,6 +1807,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<StorageUsage> sse_decode_list_storage_usage(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<Table> sse_decode_list_table(SseDeserializer deserializer);
 
   @protected
   List<TableCell> sse_decode_list_table_cell(SseDeserializer deserializer);
@@ -1935,6 +1980,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_usize(SseDeserializer deserializer);
 
   @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
+
+  @protected
   OtterError sse_decode_otter_error(SseDeserializer deserializer);
 
   @protected
@@ -1948,6 +1996,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PdfAttachment sse_decode_pdf_attachment(SseDeserializer deserializer);
+
+  @protected
+  PdfBlockGlyph sse_decode_pdf_block_glyph(SseDeserializer deserializer);
+
+  @protected
+  PdfBlockGlyphs sse_decode_pdf_block_glyphs(SseDeserializer deserializer);
 
   @protected
   PdfChar sse_decode_pdf_char(SseDeserializer deserializer);
@@ -1964,6 +2018,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PdfSource sse_decode_pdf_source(SseDeserializer deserializer);
+
+  @protected
+  PdfTextBlock sse_decode_pdf_text_block(SseDeserializer deserializer);
 
   @protected
   PixelRect sse_decode_pixel_rect(SseDeserializer deserializer);
@@ -2074,6 +2131,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TableCell sse_decode_table_cell(SseDeserializer deserializer);
+
+  @protected
+  TableFormat sse_decode_table_format(SseDeserializer deserializer);
 
   @protected
   TextRegion sse_decode_text_region(SseDeserializer deserializer);
@@ -3018,7 +3078,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_pdf_block_glyph(
+    List<PdfBlockGlyph> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_pdf_block_glyphs(
+    List<PdfBlockGlyphs> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_pdf_char(List<PdfChar> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_pdf_text_block(
+    List<PdfTextBlock> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_positioned_line(
@@ -3100,6 +3178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<StorageUsage> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_table(List<Table> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_table_cell(
@@ -3330,6 +3411,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_usize(BigInt? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_otter_error(OtterError self, SseSerializer serializer);
 
   @protected
@@ -3343,6 +3427,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pdf_attachment(PdfAttachment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pdf_block_glyph(PdfBlockGlyph self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pdf_block_glyphs(
+    PdfBlockGlyphs self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_pdf_char(PdfChar self, SseSerializer serializer);
@@ -3361,6 +3454,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pdf_source(PdfSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pdf_text_block(PdfTextBlock self, SseSerializer serializer);
 
   @protected
   void sse_encode_pixel_rect(PixelRect self, SseSerializer serializer);
@@ -3490,6 +3586,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_table_cell(TableCell self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_table_format(TableFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_text_region(TextRegion self, SseSerializer serializer);

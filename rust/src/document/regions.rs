@@ -5,7 +5,11 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Block, BlockKind, structure::Structure};
+use super::{
+    Block, BlockKind,
+    figures::FigureSegment,
+    structure::{LayoutBlock, Structure},
+};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PageRegion {
@@ -19,8 +23,13 @@ pub struct PageRegion {
 }
 
 /// 与 `blocks` 一一对应；没有结构或坐标无效的块得到空列表。
-/// 图表根块的区域是图片的视觉框而不是题注文字框，不能用来放译文，也给空列表。
-pub fn page_regions(structure: Option<&Structure>, blocks: &[Block]) -> Vec<Vec<PageRegion>> {
+/// 图表根块的 `source_regions` 是图片的视觉框，改用题注所在的整块文字框；
+/// 题注只占某个正文块的一部分时没有可信的文字框，该部分不给区域。
+pub fn page_regions(
+    structure: Option<&Structure>,
+    blocks: &[Block],
+    figures: &[FigureSegment],
+) -> Vec<Vec<PageRegion>> {
     let sizes: BTreeMap<i64, (f64, f64)> = structure
         .map(|s| {
             s.pages
@@ -34,33 +43,61 @@ pub fn page_regions(structure: Option<&Structure>, blocks: &[Block]) -> Vec<Vec<
                 .collect()
         })
         .unwrap_or_default();
+    let region = |page_index: i64, bbox: &[f64], source_length: usize| {
+        let (width, height) = *sizes.get(&page_index)?;
+        let [left, top, right, bottom] = bbox else {
+            return None;
+        };
+        let rect = PageRegion {
+            page: u32::try_from(page_index).ok()?,
+            left: (left / width).clamp(0.0, 1.0),
+            top: (top / height).clamp(0.0, 1.0),
+            right: (right / width).clamp(0.0, 1.0),
+            bottom: (bottom / height).clamp(0.0, 1.0),
+            source_length: source_length as u64,
+        };
+        (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
+    };
     blocks
         .iter()
         .map(|block| {
             if matches!(block.kind, BlockKind::Figure | BlockKind::Table) {
-                return vec![];
+                let Some(figure) = figures.iter().find(|f| f.id == block.id) else {
+                    return vec![];
+                };
+                return caption_blocks(structure, figure)
+                    .filter_map(|(page, layout, text)| {
+                        region(page, &layout.bbox(), text.encode_utf16().count())
+                    })
+                    .collect();
             }
             block
                 .source_regions
                 .iter()
-                .filter_map(|region| {
-                    let (width, height) = *sizes.get(&region.page_index)?;
-                    let [left, top, right, bottom] = region.bbox.as_slice() else {
-                        return None;
-                    };
-                    let rect = PageRegion {
-                        page: u32::try_from(region.page_index).ok()?,
-                        left: (left / width).clamp(0.0, 1.0),
-                        top: (top / height).clamp(0.0, 1.0),
-                        right: (right / width).clamp(0.0, 1.0),
-                        bottom: (bottom / height).clamp(0.0, 1.0),
-                        source_length: region.source_length as u64,
-                    };
-                    (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
-                })
+                .filter_map(|r| region(r.page_index, &r.bbox, r.source_length))
                 .collect()
         })
         .collect()
+}
+
+/// 题注引用中覆盖整个 OCR 块的那些：(页码, 块, 题注文字)。
+fn caption_blocks<'a>(
+    structure: Option<&'a Structure>,
+    figure: &'a FigureSegment,
+) -> impl Iterator<Item = (i64, &'a LayoutBlock, &'a str)> {
+    figure.caption_refs.iter().filter_map(move |r| {
+        let id = r.block_id.as_deref()?;
+        let page = structure?
+            .pages
+            .iter()
+            .find(|p| p.page_index == r.page_index)?;
+        let layout = page.blocks.iter().find(|b| b.block_id == id)?;
+        (!r.text.trim().is_empty() && r.text.trim() == layout.block_content.trim()).then_some((
+            r.page_index,
+            layout,
+            r.text.as_str(),
+        ))
+    })
 }
 
 /// 当前 generation 的 `structure.json`；旧数据没有该文件时返回 None。

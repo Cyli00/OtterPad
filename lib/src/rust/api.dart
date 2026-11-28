@@ -15,6 +15,7 @@ import 'api/chat.dart';
 import 'api/document.dart';
 import 'api/metadata.dart';
 import 'api/ocr.dart';
+import 'api/pdf.dart';
 import 'api/remote.dart';
 import 'api/sync.dart';
 import 'api/translate.dart';
@@ -67,6 +68,14 @@ bool cancelTask({required String taskId}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Backend>>
 abstract class Backend implements RustOpaqueInterface {
+  /// 把一页上的文档块与 PDF 字形对齐，供 PDF 视图绘制标注、把选区换算成块锚点。
+  Future<List<PdfBlockGlyphs>> alignPdfPage({
+    required BigInt handle,
+    required int page,
+    required List<PdfTextBlock> blocks,
+    required String taskId,
+  });
+
   Stream<ConversationEvent> askDocument({
     required AskDocument options,
     required String taskId,

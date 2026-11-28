@@ -10,6 +10,8 @@ import '../pdf/geometry.dart';
 import '../pdf/shaping.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `page_glyphs`
+
 Future<Alignment> alignPdfText({
   required String source,
   required List<PdfChar> characters,
@@ -59,3 +61,81 @@ Future<List<PositionedLine>> layoutPdfTranslation({
 Future<List<ShapedLine>> layoutShapedPdfTranslation({
   required ShapedTranslationInput input,
 }) => RustLib.instance.api.crateApiPdfLayoutShapedPdfTranslation(input: input);
+
+/// 块原文的一个字符落在 PDF 的哪个字形上。
+class PdfBlockGlyph {
+  /// 块原文中的 UTF-16 区间。
+  final int sourceStart;
+  final int sourceEnd;
+
+  /// 该页字符列表中的序号（与 `pdf_characters` 一致）。
+  final int index;
+  final Rect bounds;
+
+  const PdfBlockGlyph({
+    required this.sourceStart,
+    required this.sourceEnd,
+    required this.index,
+    required this.bounds,
+  });
+
+  @override
+  int get hashCode =>
+      sourceStart.hashCode ^
+      sourceEnd.hashCode ^
+      index.hashCode ^
+      bounds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PdfBlockGlyph &&
+          runtimeType == other.runtimeType &&
+          sourceStart == other.sourceStart &&
+          sourceEnd == other.sourceEnd &&
+          index == other.index &&
+          bounds == other.bounds;
+}
+
+class PdfBlockGlyphs {
+  final String blockId;
+  final List<PdfBlockGlyph> glyphs;
+
+  const PdfBlockGlyphs({required this.blockId, required this.glyphs});
+
+  @override
+  int get hashCode => blockId.hashCode ^ glyphs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PdfBlockGlyphs &&
+          runtimeType == other.runtimeType &&
+          blockId == other.blockId &&
+          glyphs == other.glyphs;
+}
+
+/// 一个文档块：原文（锚点所用的 `Block.text`）与它在 PDF 上的区域（PDF 点）。
+class PdfTextBlock {
+  final String id;
+  final String text;
+  final List<LayoutRegion> regions;
+
+  const PdfTextBlock({
+    required this.id,
+    required this.text,
+    required this.regions,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ text.hashCode ^ regions.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PdfTextBlock &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          text == other.text &&
+          regions == other.regions;
+}

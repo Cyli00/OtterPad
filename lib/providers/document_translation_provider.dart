@@ -173,6 +173,7 @@ class DocumentTranslationNotifier
           config: translationConfig(config),
           ignoredSections: config.ignoreSections,
           useCache: useCache,
+          blocks: null,
         ),
         taskId: task,
       )) {
@@ -182,7 +183,10 @@ class DocumentTranslationNotifier
             event: TranslationEvent_Result(:final hash, :final text),
           ):
             translations[hash] = text;
-            state = state.copyWith(translations: Map.of(translations));
+            // 并入当前状态而不是整体替换，翻译期间单独译出的题注不会被覆盖。
+            state = state.copyWith(
+              translations: {...state.translations, hash: text},
+            );
           case TranslateEvent_Paragraph(
             event: TranslationEvent_Progress(:final completed, :final total),
           ):

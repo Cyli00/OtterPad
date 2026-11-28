@@ -152,7 +152,11 @@ fn block_regions_are_page_fractions_and_skip_pages_without_size() {
         ]}))
         .unwrap();
     let model = DocumentModel::from_structure(&structure);
-    let regions = otter_core::document::regions::page_regions(Some(&structure), &model.blocks);
+    let regions = otter_core::document::regions::page_regions(
+        Some(&structure),
+        &model.blocks,
+        &model.figures,
+    );
     assert_eq!(regions.len(), model.blocks.len());
     let first = &regions[0][0];
     assert_eq!(first.page, 0);
@@ -162,9 +166,56 @@ fn block_regions_are_page_fractions_and_skip_pages_without_size() {
     );
     assert!(regions[1].is_empty());
     assert!(
-        otter_core::document::regions::page_regions(None, &model.blocks)
+        otter_core::document::regions::page_regions(None, &model.blocks, &model.figures)
             .iter()
             .all(Vec::is_empty)
+    );
+}
+
+#[test]
+fn figure_regions_cover_the_caption_text_not_the_image() {
+    let structure: otter_core::document::structure::Structure =
+        serde_json::from_value(serde_json::json!({"pages": [
+            {"page_index": 0, "markdown": "", "images": {}, "page_size": [1000.0, 1000.0],
+             "blocks": [
+                {"block_id": "1", "block_label": "image",
+                 "block_bbox": [100.0, 100.0, 900.0, 500.0], "block_content": ""},
+                {"block_id": "2", "block_label": "figure_title",
+                 "block_bbox": [100.0, 520.0, 900.0, 580.0],
+                 "block_content": "Figure 1. Accuracy of the model on every benchmark."},
+                {"block_id": "3", "block_label": "text",
+                 "block_bbox": [100.0, 600.0, 900.0, 900.0],
+                 "block_content": "Body text that follows the figure on the same page."}
+             ]}
+        ]}))
+        .unwrap();
+    let model = DocumentModel::from_structure(&structure);
+    let regions = otter_core::document::regions::page_regions(
+        Some(&structure),
+        &model.blocks,
+        &model.figures,
+    );
+    let root = model
+        .blocks
+        .iter()
+        .position(|b| b.kind == otter_core::document::BlockKind::Figure && b.owner_id.is_none())
+        .expect("figure root block");
+    let caption = &regions[root];
+    assert_eq!(caption.len(), 1);
+    assert_eq!(
+        (
+            caption[0].left,
+            caption[0].top,
+            caption[0].right,
+            caption[0].bottom
+        ),
+        (0.1, 0.52, 0.9, 0.58)
+    );
+    assert_eq!(
+        caption[0].source_length,
+        "Figure 1. Accuracy of the model on every benchmark."
+            .encode_utf16()
+            .count() as u64
     );
 }
 

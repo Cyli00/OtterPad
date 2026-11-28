@@ -29,7 +29,7 @@ enum ErrorCode {
 }
 
 /// `detail` is diagnostic data. Only `code` may be mapped to UI text.
-class OtterError {
+class OtterError implements FrbException {
   final ErrorCode code;
   final String detail;
 

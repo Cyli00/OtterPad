@@ -196,6 +196,24 @@ pub fn block_key(block: &Block) -> Option<String> {
     translatable.then(|| revision(text))
 }
 
+/// 指定块各成一段，按文档顺序；不可翻译或不存在的块跳过。
+pub fn selected_blocks(model: &DocumentModel, ids: &[String]) -> Vec<Paragraph> {
+    model
+        .blocks
+        .iter()
+        .filter(|b| ids.contains(&b.id))
+        .filter_map(|b| {
+            let source = b.markdown.trim();
+            Some(Paragraph {
+                hash: block_key(b)?,
+                source: source.to_owned(),
+                start_utf16: 0,
+                end_utf16: source.encode_utf16().count(),
+            })
+        })
+        .collect()
+}
+
 /// 全文翻译的单位：文档模型中每个可翻译块一段。尾部章节（参考文献等）按
 /// [`sections`] 规则识别，`ignored` 中的章节整段跳过。
 pub fn blocks(model: &DocumentModel, ignored: &HashSet<String>) -> Vec<Paragraph> {

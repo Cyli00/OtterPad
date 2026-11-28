@@ -53,12 +53,16 @@ class TranslateDocument {
   final List<String> ignoredSections;
   final bool useCache;
 
+  /// 只翻译这些块（如单条题注），不按章节跳过；None 表示全文。
+  final List<String>? blocks;
+
   const TranslateDocument({
     required this.documentId,
     required this.model,
     required this.config,
     required this.ignoredSections,
     required this.useCache,
+    this.blocks,
   });
 
   @override
@@ -67,7 +71,8 @@ class TranslateDocument {
       model.hashCode ^
       config.hashCode ^
       ignoredSections.hashCode ^
-      useCache.hashCode;
+      useCache.hashCode ^
+      blocks.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -78,7 +83,8 @@ class TranslateDocument {
           model == other.model &&
           config == other.config &&
           ignoredSections == other.ignoredSections &&
-          useCache == other.useCache;
+          useCache == other.useCache &&
+          blocks == other.blocks;
 }
 
 @freezed
