@@ -2,12 +2,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/l10n.dart';
 import '../../../services/haptics.dart';
 import '../../../utils/responsive.dart';
-import '../../../widgets/masthead.dart';
 import '../../../widgets/rule_icon_button.dart';
 import '../../../widgets/tactile_press.dart';
 import '../../../providers/documents_provider.dart';
@@ -60,32 +58,20 @@ class HomeHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final isGrid = ref.watch(viewModeProvider);
-    final count = ref.watch(validDocsProvider.select((d) => d.length));
     final isMobile = MediaQuery.sizeOf(context).width < 600;
     final gutter = AppSpace.pageGutter(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final today = DateFormat.MMMMEEEEd(locale).format(DateTime.now());
+    final height = isMobile ? 40.0 : 36.0;
 
-    final buttonSize = isMobile ? 36.0 : 34.0;
-    final viewToggle = RuleIconButton(
-      icon: isGrid ? Symbols.view_list_rounded : Symbols.grid_view_rounded,
-      tooltip: isGrid ? l10n.listView : l10n.gridView,
-      size: buttonSize,
-      onPressed: () {
-        Haptics.soft();
-        ref.read(viewModeProvider.notifier).toggle();
-      },
-    );
     final tools = Responsive.showNavigationRail(context)
         ? _ToolsMenuButton(
-            size: buttonSize,
+            size: height,
             onAction: (action) => _handleToolbarAction(context, ref, action),
           )
         : RuleIconButton(
             key: toolsButtonKey,
             icon: Symbols.add_rounded,
             tooltip: l10n.tools,
-            size: buttonSize,
+            size: height,
             onPressed: () async {
               Haptics.soft();
               final action = await showToolbarSheet(context);
@@ -94,15 +80,8 @@ class HomeHeader extends ConsumerWidget {
               }
             },
           );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        viewToggle,
-        const SizedBox(width: AppSpace.x2),
-        tools,
-      ],
-    );
 
+    // 顶栏只有一行：搜索框占满，右侧视图切换与添加。
     return Padding(
       padding: EdgeInsets.fromLTRB(
         gutter,
@@ -110,38 +89,27 @@ class HomeHeader extends ConsumerWidget {
         gutter,
         isMobile ? AppSpace.x3 : AppSpace.x4,
       ),
-      child: isMobile
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Masthead(
-                  eyebrow: today,
-                  eyebrowTrailing: actions,
-                  title: l10n.myLibrary,
-                  count: count,
-                  countLabel: l10n.favoriteDocumentCount,
-                ),
-                const SizedBox(height: AppSpace.x4),
-                const _SearchField(height: 40),
-              ],
-            )
-          : Masthead(
-              eyebrow: today,
-              title: l10n.myLibrary,
-              count: count,
-              countLabel: l10n.favoriteDocumentCount,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(
-                    width: 320,
-                    child: _SearchField(height: 34, desktop: true),
-                  ),
-                  const SizedBox(width: AppSpace.x2),
-                  actions,
-                ],
-              ),
-            ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SearchField(height: height, desktop: !isMobile),
+          ),
+          const SizedBox(width: AppSpace.x2),
+          RuleIconButton(
+            icon: isGrid
+                ? Symbols.view_list_rounded
+                : Symbols.grid_view_rounded,
+            tooltip: isGrid ? l10n.listView : l10n.gridView,
+            size: height,
+            onPressed: () {
+              Haptics.soft();
+              ref.read(viewModeProvider.notifier).toggle();
+            },
+          ),
+          const SizedBox(width: AppSpace.x2),
+          tools,
+        ],
+      ),
     );
   }
 }
