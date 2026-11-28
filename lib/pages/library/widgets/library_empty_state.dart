@@ -23,7 +23,7 @@ class LibraryEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             // Folio：空白页像一张还没写字的纸——细线方框里一个墨色图标，
-            // 衬线标题，不用彩色色块。
+            // 不用彩色色块。
             Container(
               width: 56,
               height: 56,

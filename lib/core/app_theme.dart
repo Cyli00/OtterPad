@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
@@ -20,13 +19,12 @@ ThemeData buildAppTheme(
   FolioLook look = const FolioLook(),
 }) {
   final cs = colorScheme;
-  final text = AppType.editorial(
+  final text = AppType.refine(
     ThemeData(
       colorScheme: cs,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
     ).textTheme,
-    defaultTargetPlatform,
   );
   final rule = AppStroke.side(cs);
   final smShape = AppShape.sm();

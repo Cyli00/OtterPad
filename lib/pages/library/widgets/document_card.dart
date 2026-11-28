@@ -22,7 +22,7 @@ import 'progress_chip.dart';
 /// - 封面就是卡片：A4 比例（W/H = 0.707）的一张纸，细线 + 贴边实影；
 ///   没有外层卡片底色和柔光阴影
 /// - 阅读进度是封面底边的 2px 强调色线
-/// - 封面下方：衬线标题 2 行 / 期刊 · 年份 1 行 + 等宽百分比
+/// - 封面下方：标题 2 行 / 期刊 · 年份 1 行 + 等宽百分比
 /// - 桌面悬停时只有封面离开纸面（上浮 2px、阴影变深）
 class DocumentCard extends StatefulWidget {
   final String docId;
@@ -186,11 +186,6 @@ class _DocumentCardState extends State<DocumentCard> {
                   Text(
                     w.name,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontFamily: AppType.displayFamily(theme.platform),
-                      fontFamilyFallback: AppType.displayFallbacks(
-                        theme.platform,
-                      ),
-                      fontWeight: FontWeight.w500,
                       fontSize: 15,
                       height: 1.28,
                       color: cs.onSurface,

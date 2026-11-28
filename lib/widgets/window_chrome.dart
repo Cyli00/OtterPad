@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/animation_constants.dart';
-import '../core/design_tokens.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -82,17 +80,11 @@ class _WindowChromeState extends State<WindowChrome> with WindowListener {
                             ? WindowChrome._trafficLightInset
                             : 16,
                       ),
-                      // 刊名式字标：衬线、略收字距
+                      // 字标：与界面同一字体，略收字距
                       child: Text(
                         'OtterPad',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              fontFamily: AppType.displayFamily(
-                                defaultTargetPlatform,
-                              ),
-                              fontFamilyFallback: AppType.displayFallbacks(
-                                defaultTargetPlatform,
-                              ),
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.2,
                             ),

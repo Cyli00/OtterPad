@@ -132,7 +132,7 @@ class _SettingPageState extends State<SettingPage> {
           builder: (context, constraints) {
             final side = SettingListView.sidePadding(constraints.maxWidth);
             return Padding(
-              // Folio 刊头：衬线大标题；+4 对齐 SettingGroup 眉题缩进
+              // 页面标题；+4 对齐 SettingGroup 眉题缩进
               padding: EdgeInsets.fromLTRB(
                 side + AppSpace.x1,
                 AppSpace.x6,
