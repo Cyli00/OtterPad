@@ -46,7 +46,7 @@
 
 **锚点**：`(blockId, language, utf16 start/end)` 加上原文引文 `quote/prefix/suffix`。块 id 失配时按引文重新定位，失败保留为未定位标注。
 
-**PDF**：Rust 按缩放级别渲染分块位图（单块上限 16MB），内存有上限的 LRU 缓存；Flutter（`lib/pages/reader/pdf/`）按页宽排版、纵向滚动，Ctrl/⌘+滚轮与捏合缩放，渲染倍率按 1/4 倍频取整，每页只请求可见区域的 512px 分块。全文搜索逐页调用 Rust `search_pdf_page`，字符不跨 FFI。文字选择的命中与选区矩形在 Dart 用缓存的单页字符计算（Rust 的 `hit_test_pdf`/`pdf_selection_rectangles` 每次都要传整页字符，不适合拖动时逐帧调用）。封面缩略图同样由 Rust 渲染首页。全文译文可叠加在 PDF 页面上：`ReaderDocument.block_regions` 把块的 OCR 区域按 `structure.json` 的 `page_size` 换算成页面比例坐标，Flutter 在原位铺白底并按 PDF 点排版译文（含行内公式），整体随缩放变换；跨栏/跨页的块按各区域原文长度切分译文。PDF 只有原文/译文两态，双语投影为译文。图表题注没有可信文字框，保留原文；标注只在重排正文中显示。
+**PDF**：Rust 按缩放级别渲染分块位图（单块上限 16MB），内存有上限的 LRU 缓存；Flutter（`lib/pages/reader/pdf/`）按页宽排版、纵向滚动，Ctrl/⌘+滚轮与捏合缩放，渲染倍率按 1/4 倍频取整，每页只请求可见区域的 512px 分块。全文搜索逐页调用 Rust `search_pdf_page`，字符不跨 FFI。文字选择的命中与选区矩形在 Dart 用缓存的单页字符计算（Rust 的 `hit_test_pdf`/`pdf_selection_rectangles` 每次都要传整页字符，不适合拖动时逐帧调用）。封面缩略图同样由 Rust 渲染首页。全文译文可叠加在 PDF 页面上：`ReaderDocument.block_regions` 把块的 OCR 区域按 `structure.json` 的 `page_size` 换算成页面比例坐标，Flutter 在原位铺白底并按 PDF 点排版译文（含行内公式），整体随缩放变换；跨栏/跨页的块按各区域原文长度切分译文。图表根块的区域取覆盖整个 OCR 块的题注文字框，题注译文同样叠在原位；题注只占正文块一部分时没有可信文字框，保留原文。可用宽度达到屏幕宽度的 62%（夹在 1000–1440 之间，与 0.1.x 相同）时，双语为左右对照：每页右侧并排一份叠加译文的副本，翻译按钮在双语 → 译文 → 原文间切换；窄屏双语投影为译文，只在原文与译文间切换。标注：Rust `align_pdf_page` 按页把块原文（锚点所用的 `Block.text`）与 PDF 字形对齐，夹在两个已对齐字形之间、序号相距不超过 16 的未对上字符（空格、OCR 差异）记到两者之间的原文区间；Flutter 按页缓存结果，在原页上画标注（按块逐行合并，首字下沉等超高字形单独成框），点中标注打开与重排正文相同的标注菜单，选区换算成块锚点后可高亮、写笔记、翻译和问 AI，对不上块原文的选区只能复制。左右对照时选择与标注只在左侧原页。
 
 **图表资产**：OCR 的 `ocr-current.json` 只指向完整 generation；身份摘要包含原始结果、结构、文档模型及资产字节，图片变化也会生成新目录。每个 generation 内的 `figures/figures.json` 使用 `algorithm_version=5`，保留旧清单的 `figures`、`img`、`figure_title`、`caption_refs` 字段，并记录 `segment_ids`、`visual_regions` 与 PNG 尺寸。PDFium 在 3 倍缩放下按视觉块并集分带裁剪；连续页的同一图表保留各页来源映射并合成预览。旧版清单与 `generation_*/` 相对图片路径继续可读；问 AI、摘要图和阅读模型均读取当前 generation。
 
@@ -104,4 +104,5 @@
 - 长 PDF：PaddleOCR 超过 1000 页、MinerU 超过 200 页时按页段提交，全部完成后按页序合并（`ocr/chunks.rs`）；Paddle 页序以列表为准，同名图片改名，任一页段失败不发布。
 - 全文翻译以文档模型的块为单位，译文键为 `revision(block.markdown.trim())`，与迁移的 0.1.x 译文一致；`ReaderDocument.translation_keys` 与 `blocks` 一一对应，阅读器按键叠加译文（RTL 目标语言的译文块按 RTL 排版）。
 - Flutter 只保留界面与宿主能力：文件选择、分享、APK 安装 Intent；PDF 视图与缩略图只负责显示 Rust 渲染的位图。
-- 待后续：PDF 页面上的标注、题注译文与宽屏左右双语（0.1.x 有）；重新解析（不重新 OCR）入口；PDFium 许可文本接入许可页；公式性能实测；Android/Windows 应用构建与运行验收。
+- 图表查看器：复制图片（`pasteboard`，仅 macOS/Windows；Android 需要应用声明 FileProvider）、保存（桌面另存为，移动端 `gal` 存入相册）、分享（移动端）、复制题注、按需翻译题注（`TranslateDocument.blocks` 只译指定块并存入全文译文）；有表格数据时提供数据层与 TSV/Markdown/HTML 复制和导出，`ReaderFigure.tables` 取图表段内表格与图表块的 OCR 内容，文本由 `document::table::export` 生成（合并单元格展开后只在左上角保留文字，网格上限 10 万格）。
+- 待后续：重新解析（不重新 OCR）入口；PDFium 许可文本接入许可页；公式性能实测；Android/Windows 应用构建与运行验收。

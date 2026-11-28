@@ -551,11 +551,32 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   // ── PDF 译文 ──
 
-  /// PDF 只有原文/译文两态；双语在 PDF 上投影为译文，不改写保存的模式。
-  DocTranslationMode _nextPdfTranslationMode(DocumentTranslationState t) =>
-      t.mode == DocTranslationMode.off
-      ? DocTranslationMode.translated
-      : DocTranslationMode.off;
+  /// PDF 能否左右对照：去掉停靠面板后的宽度够放两页，阈值与 0.1.x 相同。
+  bool get _pdfSpreadCapable {
+    final width = MediaQuery.sizeOf(context).width;
+    final dock = _useDock && _dockOpen
+        ? Responsive.clampReaderSidebarWidth(
+            _sidebarWidth ?? Responsive.readerSidebarWidth(width),
+            width,
+          )
+        : 0.0;
+    return width - dock >= (width * .62).clamp(1000.0, 1440.0);
+  }
+
+  /// 宽屏三态（双语即左右对照 → 译文 → 原文）；窄屏双语投影为译文，
+  /// 只在原文与译文之间切换，不改写保存的模式。
+  DocTranslationMode _nextPdfTranslationMode(DocumentTranslationState t) {
+    if (!_pdfSpreadCapable) {
+      return t.mode == DocTranslationMode.off
+          ? DocTranslationMode.translated
+          : DocTranslationMode.off;
+    }
+    return switch (t.mode) {
+      DocTranslationMode.bilingual => DocTranslationMode.translated,
+      DocTranslationMode.translated => DocTranslationMode.off,
+      DocTranslationMode.off => DocTranslationMode.bilingual,
+    };
+  }
 
   Map<int, List<PdfTextOverlay>> _pdfTranslationOverlays() {
     final translation = ref.read(documentTranslationProvider(_id));
@@ -1241,9 +1262,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     }
     if (_pdfMode) {
       if (!_fileExists) return _message(context, context.l10n.pdfNotFound);
+      final translation = ref.read(documentTranslationProvider(_id));
       return RustPdfView(
         documentId: _id,
         controller: _pdfSearch,
+        reader: _controller,
+        sideBySide:
+            translation.mode == DocTranslationMode.bilingual &&
+            translation.translations.isNotEmpty &&
+            _pdfSpreadCapable,
+        onTranslate: _showTranslation,
+        onAskAi: (text, anchor, prompt) =>
+            _openChat(quote: text, anchor: anchor, prompt: prompt),
         initialProgress: _progress.value,
         matchColor: theme.colorScheme.primaryContainer.withAlpha(150),
         activeMatchColor: theme.colorScheme.primary.withAlpha(72),
