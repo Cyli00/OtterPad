@@ -502,17 +502,24 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       for (var i = 0; i < model.blocks.length; i++)
         model.blocks[i].id: model.translationKeys.elementAtOrNull(i) ?? '',
     };
+    final tables = {for (final f in model.figures) f.id: f.tables};
+    final notifier = ref.read(documentTranslationProvider(_id).notifier);
     final views = <FigureView>[];
     var initial = 0;
     for (final image in model.figureImages) {
       final b = model.blocks.where((x) => x.id == image.blockId).firstOrNull;
       if (b == null) continue;
       if (b.id == block.id) initial = views.length;
+      final key = keys[b.id] ?? '';
       views.add(
         FigureView(
           path: image.path,
           caption: b.text,
-          translation: translation.translations[keys[b.id]],
+          translation: translation.translations[key],
+          tables: tables[b.id] ?? [?b.table],
+          translate: key.isEmpty || b.text.trim().isEmpty
+              ? null
+              : () => notifier.translateBlock(b.id),
         ),
       );
     }
