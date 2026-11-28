@@ -3080,13 +3080,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read with continuous scrolling. On wide screens, bilingual text pairs paragraphs side by side; bilingual PDFs pair the same page. Layout adapts in narrow windows.';
 
   @override
-  String get readerContinuousReading => 'Continuous reading';
-
-  @override
-  String get readerContinuousReadingHint =>
-      'Continuous vertical reading. Bilingual paragraphs switch between side-by-side and stacked layouts as the window changes.';
-
-  @override
   String get restoreModeOverwrite => 'Overwrite';
 
   @override
@@ -3755,4 +3748,222 @@ class AppLocalizationsEn extends AppLocalizations {
   String autoBackupFailed(String error) {
     return 'Auto backup failed: $error';
   }
+
+  @override
+  String migratingData(int done, int total) {
+    return 'Migrating data $done/$total';
+  }
+
+  @override
+  String dataStartFailed(String code) {
+    return 'Unable to open app data ($code)';
+  }
+
+  @override
+  String get otterErrorInvalidArgument =>
+      'The request is invalid. Check the input and try again.';
+
+  @override
+  String get otterErrorInvalidData =>
+      'The data is damaged or in an unsupported format.';
+
+  @override
+  String get otterErrorIo => 'Could not read or write local files.';
+
+  @override
+  String get otterErrorDatabase => 'The library database could not be updated.';
+
+  @override
+  String get otterErrorConflict =>
+      'The data changed meanwhile. Please try again.';
+
+  @override
+  String get otterErrorUnsupportedDatabase =>
+      'This library was created by a newer version of OtterPad.';
+
+  @override
+  String get otterErrorCancelled => 'Cancelled';
+
+  @override
+  String get otterErrorNetwork =>
+      'Network request failed. Check the connection and try again.';
+
+  @override
+  String get otterErrorAuthentication =>
+      'Authentication failed. Check the API key or account.';
+
+  @override
+  String get otterErrorRateLimited =>
+      'Too many requests. Please wait and try again.';
+
+  @override
+  String get otterErrorQuotaExceeded => 'The service quota is used up.';
+
+  @override
+  String get otterErrorRemote => 'The service returned an error.';
+
+  @override
+  String get otterErrorNotFound => 'Not found';
+
+  @override
+  String get otterErrorUnsupported => 'This operation is not supported.';
+
+  @override
+  String get otterErrorPdf => 'The PDF could not be opened.';
+
+  @override
+  String get otterErrorLayoutOverflow =>
+      'The text does not fit in the available space.';
+
+  @override
+  String get otterErrorRefused => 'The model refused the request.';
+
+  @override
+  String get otterErrorIncompleteResponse =>
+      'The response was cut off. Please try again.';
+
+  @override
+  String get otterErrorToolLimit => 'The tool call limit was reached.';
+
+  @override
+  String get outlineContents => 'Contents';
+
+  @override
+  String get outlineContentsEmpty => 'No section headings found';
+
+  @override
+  String get outlineFigures => 'Figures';
+
+  @override
+  String get outlineReferences => 'References';
+
+  @override
+  String get graphicalSummary => 'Graphical Summary';
+
+  @override
+  String get backupCredentials => 'Back up credentials';
+
+  @override
+  String get backupCredentialsOn => 'Included, encrypted with your password';
+
+  @override
+  String get backupCredentialsOff => 'API keys and passwords are not included';
+
+  @override
+  String get backupCredentialsMessage =>
+      'Backups will include API keys and passwords, encrypted with this password. You need it to restore them, and it cannot be recovered if forgotten.';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get passwordMismatch => 'Passwords do not match';
+
+  @override
+  String passwordTooShort(int count) {
+    return 'Use at least $count characters';
+  }
+
+  @override
+  String get turnOff => 'Turn off';
+
+  @override
+  String get restoreCredentialsTitle => 'Restore credentials';
+
+  @override
+  String get restoreCredentialsMessage =>
+      'This backup includes encrypted API keys and passwords. Enter the password set when backing up to restore them as well.';
+
+  @override
+  String get wrongPassword => 'Incorrect password';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get themeStyle => 'Theme style';
+
+  @override
+  String get themeStylePaper => 'Paper';
+
+  @override
+  String get themeStyleVivid => 'Vivid';
+
+  @override
+  String get themeStyleMist => 'Mist';
+
+  @override
+  String get themeStyleMoss => 'Moss';
+
+  @override
+  String get themeStyleDusk => 'Dusk';
+
+  @override
+  String get themeStyleGraphite => 'Graphite';
+
+  @override
+  String get themeStyleHint =>
+      'Style sets the tone of pages and text; theme color sets the accent.';
+
+  @override
+  String get ambientBackdrop => 'Ambient glow';
+
+  @override
+  String get ambientBackdropDesc =>
+      'A soft wash of your theme color behind the main pages';
+
+  @override
+  String get generalInterface => 'Interface';
+
+  @override
+  String get floatingBars => 'Floating glass bars';
+
+  @override
+  String get floatingBarsDesc =>
+      'Bottom bars float above the content as frosted glass';
+
+  @override
+  String get chatEmptyTitle => 'What would you like to know about this paper?';
+
+  @override
+  String get chatStarterSummary => 'Summarize the key contributions';
+
+  @override
+  String get chatStarterMethod => 'Walk me through the method and setup';
+
+  @override
+  String get chatStarterLimits => 'What are the limitations?';
+
+  @override
+  String get chatStarterPlain => 'Explain the abstract in plain language';
+
+  @override
+  String get chatThinking => 'Thinking';
+
+  @override
+  String get aiIntentExplain => 'Explain';
+
+  @override
+  String get aiIntentSimplify => 'Simplify';
+
+  @override
+  String get aiIntentExample => 'Example';
+
+  @override
+  String get aiIntentChallenge => 'Challenge';
+
+  @override
+  String get aiIntentFree => 'Ask anything';
+
+  @override
+  String get aiPromptExplain => 'Explain what this passage means in context.';
+
+  @override
+  String get aiPromptSimplify => 'Say this again in plain language.';
+
+  @override
+  String get aiPromptExample => 'Give me a concrete example of this.';
+
+  @override
+  String get aiPromptChallenge => 'What could be questioned in this argument?';
 }

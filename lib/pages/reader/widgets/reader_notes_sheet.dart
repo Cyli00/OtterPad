@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/animation_constants.dart';
-import '../../../core/elevation.dart';
+import '../../../core/design_tokens.dart';
 import '../../../core/l10n.dart';
 import '../../../data/models/book/highlight.dart';
 import '../../../providers/highlight_provider.dart';
 import '../../../services/haptics.dart';
 import '../../../widgets/tactile_press.dart';
+import 'reader_sheet_host.dart';
 
 /// 笔记面板 body（含 [DraggableScrollableSheet] 包装），
 /// 由 [ReaderSheetHost] 弹出。
@@ -29,26 +30,19 @@ class ReaderNotesSheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 1.0,
-      minChildSize: 0.3,
-      maxChildSize: 1.0,
-      expand: false,
-      builder: (context, scrollController) => ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: ReaderNotesPanel(
-          documentId: documentId,
-          showGrabber: true,
-          scrollController: scrollController,
-          onEditStart: onEditStart,
-          onEditEnd: onEditEnd,
-        ),
+    return ReaderSheetFrame(
+      fill: true,
+      child: ReaderNotesPanel(
+        documentId: documentId,
+        topPadding: 4,
+        onEditStart: onEditStart,
+        onEditEnd: onEditEnd,
       ),
     );
   }
 }
 
-/// 笔记面板内容。sheet 传 [showGrabber] true；停靠栏传 false。
+/// 笔记面板内容，sheet 与停靠栏共用。
 ///
 /// 改造为 StatefulWidget 是为**键盘弹出期间的性能**：原 ConsumerWidget 在
 /// viewInsets 每帧变化时整树 build，ListView 和所有 _HighlightTile 全部重建。
@@ -57,7 +51,6 @@ class ReaderNotesSheetBody extends StatelessWidget {
 /// header（标题计数）仍随 sheet rebuild 而更新——计数变化时父级 watch 触发。
 class ReaderNotesPanel extends StatefulWidget {
   final String documentId;
-  final bool showGrabber;
   final ScrollController? scrollController;
   final Future<void> Function()? onEditStart;
   final VoidCallback? onEditEnd;
@@ -65,11 +58,14 @@ class ReaderNotesPanel extends StatefulWidget {
   const ReaderNotesPanel({
     super.key,
     required this.documentId,
-    required this.showGrabber,
     this.scrollController,
     this.onEditStart,
     this.onEditEnd,
+    this.topPadding = 16,
   });
+
+  /// 不显示拖拽条时标题上方的留白；sheet 外壳已有拖拽条时取小值。
+  final double topPadding;
 
   @override
   State<ReaderNotesPanel> createState() => _ReaderNotesPanelState();
@@ -95,35 +91,11 @@ class _ReaderNotesPanelState extends State<ReaderNotesPanel> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        if (widget.showGrabber)
-          const _Grabber()
-        else
-          const SizedBox(height: 16),
+        SizedBox(height: widget.topPadding),
         _Header(documentId: widget.documentId),
         const SizedBox(height: 12),
         Expanded(child: _listSubtree),
       ],
-    );
-  }
-}
-
-/// 顶部小条——纯静态，const 化避免 rebuild。
-class _Grabber extends StatelessWidget {
-  const _Grabber();
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Container(
-        width: 32,
-        height: 4,
-        decoration: BoxDecoration(
-          color: cs.onSurfaceVariant.withAlpha(80),
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
     );
   }
 }
@@ -146,14 +118,11 @@ class _Header extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          Icon(Symbols.bookmark_rounded, color: cs.primary, size: 22),
+          Icon(Symbols.bookmark_rounded, color: cs.onSurfaceVariant, size: 20),
           const SizedBox(width: 8),
           Text(
             context.l10n.highlightsAndNotes,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: cs.primary,
-              fontWeight: FontWeight.bold,
-            ),
+            style: theme.textTheme.titleLarge,
           ),
           const Spacer(),
           Text(
@@ -302,14 +271,10 @@ class _EditNoteDialogState extends State<_EditNoteDialog> {
     final cs = theme.colorScheme;
     final hl = widget.highlight;
     return AlertDialog(
-      backgroundColor: cs.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
       title: Text(
         context.l10n.editNoteTitle,
-        style: theme.textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+        style: theme.textTheme.titleLarge?.copyWith(),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -320,7 +285,7 @@ class _EditNoteDialogState extends State<_EditNoteDialog> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: SingleChildScrollView(
               child: Text(
@@ -343,11 +308,11 @@ class _EditNoteDialogState extends State<_EditNoteDialog> {
               filled: true,
               fillColor: cs.surfaceContainerLow,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 borderSide: BorderSide(color: cs.outline),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 borderSide: BorderSide(color: cs.primary, width: 2),
               ),
               hintText: context.l10n.writeYourThoughts,
@@ -410,14 +375,14 @@ class _HighlightTileState extends State<_HighlightTile> {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppShadows.card,
+        color: cs.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppStroke.rule(cs)),
       ),
       child: TactilePress(
         onTap: () => setState(() => _expanded = !_expanded),
         baseColor: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: AnimatedSize(
           duration: kAnim,
           curve: kAnimCurve,
@@ -521,7 +486,7 @@ class _MiniButton extends StatelessWidget {
       child: TactilePress(
         onTap: onTap,
         baseColor: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         padding: const EdgeInsets.all(4),
         child: Icon(icon, size: 18, color: cs.onSurfaceVariant),
       ),

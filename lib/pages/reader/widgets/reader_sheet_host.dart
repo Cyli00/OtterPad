@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/animation_constants.dart';
+import '../../../core/elevation.dart';
 import 'reader_background.dart';
+import '../../../core/design_tokens.dart';
 
 /// 阅读器内嵌 bottom sheet 宿主。
 ///
@@ -262,6 +264,58 @@ class ReaderSheetHostState extends State<ReaderSheetHost>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 阅读器底部面板的统一外壳：顶部圆角、表面色、阴影与拖拽条。大纲、笔记与
+/// 外观共用，保证三者外观一致。
+class ReaderSheetFrame extends StatelessWidget {
+  const ReaderSheetFrame({super.key, required this.child, this.fill = false});
+
+  final Widget child;
+
+  /// 占满宿主可用高度的 85%（大纲、笔记）；否则按内容高度，至多同一上限。
+  final bool fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.maxHeight * 0.85;
+        return Container(
+          constraints: BoxConstraints(
+            maxWidth: 640,
+            maxHeight: height,
+            minHeight: fill ? height : 0,
+          ),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLowest,
+            borderRadius: AppRadius.sheetTop,
+            border: Border(top: AppStroke.side(cs)),
+            boxShadow: AppShadows.sheet,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: Container(
+                  width: 32,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: cs.outline,
+                    borderRadius: BorderRadius.circular(AppRadius.hairline),
+                  ),
+                ),
+              ),
+              if (fill) Expanded(child: child) else Flexible(child: child),
+            ],
+          ),
+        );
+      },
     );
   }
 }

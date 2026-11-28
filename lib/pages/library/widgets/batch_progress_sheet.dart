@@ -9,10 +9,10 @@ import '../../../core/elevation.dart';
 import '../../../core/l10n.dart';
 import '../../../data/models/ocr/doc_extract_config.dart';
 import '../../../providers/document_task_provider.dart';
-import '../../../services/batch_extract_service.dart';
 import '../../../utils/desktop.dart';
 import '../../../widgets/app_dialog.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/design_tokens.dart';
 
 Future<void> showBatchProgress({
   required BuildContext context,
@@ -196,10 +196,10 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
           Container(
             margin: const EdgeInsets.only(top: 12),
             width: 32,
-            height: 4,
+            height: 3,
             decoration: BoxDecoration(
-              color: colorScheme.onSurfaceVariant.withAlpha(80),
-              borderRadius: BorderRadius.circular(2),
+              color: colorScheme.outline,
+              borderRadius: BorderRadius.circular(AppRadius.hairline),
             ),
           )
         else
@@ -217,9 +217,7 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
                   children: [
                     Text(
                       isRunning ? l10n.batchExtracting : l10n.extractionDone,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: theme.textTheme.titleLarge?.copyWith(),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -259,7 +257,7 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
             children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   child: LinearProgressIndicator(
                     value: isRunning
                         ? (total > 0 ? completed / total : null)
@@ -287,7 +285,7 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
         ),
 
         const SizedBox(height: 12),
-        Divider(height: 1, color: colorScheme.outlineVariant.withAlpha(80)),
+        Divider(height: 1, color: colorScheme.outlineVariant),
 
         // Job 状态列表
         Expanded(
@@ -336,7 +334,7 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                     ),
                   )
@@ -351,7 +349,7 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       backgroundColor: failed == 0
                           ? colorScheme.primary
@@ -368,8 +366,11 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
 
     if (widget.asDialog) {
       return Material(
-        color: colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(28),
+        color: colorScheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lgAll,
+          side: AppStroke.side(colorScheme),
+        ),
         clipBehavior: Clip.antiAlias,
         child: SizedBox(width: 540, height: height, child: column),
       );
@@ -380,9 +381,10 @@ class _BatchProgressSheetState extends ConsumerState<BatchProgressSheet> {
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHigh,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: AppShadows.sheet,
+          color: colorScheme.surfaceContainerLowest,
+          borderRadius: AppRadius.sheetTop,
+          border: Border(top: AppStroke.side(colorScheme)),
+          boxShadow: AppShadows.sheet,
         ),
         child: column,
       ),
@@ -515,6 +517,87 @@ class _JobStatusTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+enum BatchJobState { pending, submitted, running, done, failed, cancelled }
+
+/// 单个 Job 的运行时状态。
+class BatchJobStatus {
+  final String documentId;
+  final String title;
+  BatchJobState state;
+  String? jobId;
+  String? error;
+  int extractedPages;
+  int totalPages;
+  String? savedPath;
+
+  BatchJobStatus({
+    required this.documentId,
+    required this.title,
+    this.state = BatchJobState.pending,
+    this.jobId,
+    this.error,
+    this.extractedPages = 0,
+    this.totalPages = 0,
+    this.savedPath,
+  });
+}
+
+/// 批量提取整体进度快照（不可变，每次回调时生成新实例）。
+class BatchExtractProgress {
+  final int total;
+  final int completed;
+  final int succeeded;
+  final int failed;
+  final String currentTitle;
+  final List<BatchJobStatus> statuses;
+
+  const BatchExtractProgress({
+    required this.total,
+    required this.completed,
+    required this.succeeded,
+    required this.failed,
+    required this.currentTitle,
+    required this.statuses,
+  });
+
+  factory BatchExtractProgress.fromStatuses(
+    List<BatchJobStatus> statuses,
+    String currentTitle,
+  ) {
+    final succeeded = statuses
+        .where((s) => s.state == BatchJobState.done)
+        .length;
+    final failed = statuses
+        .where(
+          (s) =>
+              s.state == BatchJobState.failed ||
+              s.state == BatchJobState.cancelled,
+        )
+        .length;
+    return BatchExtractProgress(
+      total: statuses.length,
+      completed: succeeded + failed,
+      succeeded: succeeded,
+      failed: failed,
+      currentTitle: currentTitle,
+      statuses: statuses
+          .map(
+            (s) => BatchJobStatus(
+              documentId: s.documentId,
+              title: s.title,
+              state: s.state,
+              jobId: s.jobId,
+              error: s.error,
+              extractedPages: s.extractedPages,
+              totalPages: s.totalPages,
+              savedPath: s.savedPath,
+            ),
+          )
+          .toList(),
     );
   }
 }

@@ -2975,12 +2975,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '连续上下滚动。宽屏双语按段落左原文、右译文对照，PDF 双语并排显示同一页；窄窗自动调整。';
 
   @override
-  String get readerContinuousReading => '连续阅读';
-
-  @override
-  String get readerContinuousReadingHint => '正文连续上下滚动，双语对照随窗口宽度自动切换左右或上下布局。';
-
-  @override
   String get restoreModeOverwrite => '覆盖恢复';
 
   @override
@@ -3601,6 +3595,212 @@ class AppLocalizationsZh extends AppLocalizations {
   String autoBackupFailed(String error) {
     return '自动备份失败：$error';
   }
+
+  @override
+  String migratingData(int done, int total) {
+    return '正在迁移数据 $done/$total';
+  }
+
+  @override
+  String dataStartFailed(String code) {
+    return '无法打开应用数据（$code）';
+  }
+
+  @override
+  String get otterErrorInvalidArgument => '请求无效，请检查输入后重试';
+
+  @override
+  String get otterErrorInvalidData => '数据已损坏或格式不受支持';
+
+  @override
+  String get otterErrorIo => '无法读写本地文件';
+
+  @override
+  String get otterErrorDatabase => '文库数据库无法更新';
+
+  @override
+  String get otterErrorConflict => '数据已被其他操作修改，请重试';
+
+  @override
+  String get otterErrorUnsupportedDatabase => '该文库由更新版本的 OtterPad 创建';
+
+  @override
+  String get otterErrorCancelled => '已取消';
+
+  @override
+  String get otterErrorNetwork => '网络请求失败，请检查网络后重试';
+
+  @override
+  String get otterErrorAuthentication => '认证失败，请检查 API Key 或账号';
+
+  @override
+  String get otterErrorRateLimited => '请求过于频繁，请稍后重试';
+
+  @override
+  String get otterErrorQuotaExceeded => '服务额度已用完';
+
+  @override
+  String get otterErrorRemote => '服务返回错误';
+
+  @override
+  String get otterErrorNotFound => '未找到';
+
+  @override
+  String get otterErrorUnsupported => '不支持此操作';
+
+  @override
+  String get otterErrorPdf => '无法打开该 PDF';
+
+  @override
+  String get otterErrorLayoutOverflow => '文字超出可用空间';
+
+  @override
+  String get otterErrorRefused => '模型拒绝了该请求';
+
+  @override
+  String get otterErrorIncompleteResponse => '响应不完整，请重试';
+
+  @override
+  String get otterErrorToolLimit => '已达到工具调用次数上限';
+
+  @override
+  String get outlineContents => '目录';
+
+  @override
+  String get outlineContentsEmpty => '未识别到章节标题';
+
+  @override
+  String get outlineFigures => '图表';
+
+  @override
+  String get outlineReferences => '参考文献';
+
+  @override
+  String get graphicalSummary => '总结图';
+
+  @override
+  String get backupCredentials => '备份密钥';
+
+  @override
+  String get backupCredentialsOn => '已开启，用你设置的密码加密';
+
+  @override
+  String get backupCredentialsOff => '备份不含 API Key 和密码';
+
+  @override
+  String get backupCredentialsMessage =>
+      '备份将附带 API Key 和密码，并用此密码加密。恢复时需要输入它，忘记后无法找回。';
+
+  @override
+  String get confirmPassword => '确认密码';
+
+  @override
+  String get passwordMismatch => '两次输入的密码不一致';
+
+  @override
+  String passwordTooShort(int count) {
+    return '至少 $count 个字符';
+  }
+
+  @override
+  String get turnOff => '关闭';
+
+  @override
+  String get restoreCredentialsTitle => '恢复密钥';
+
+  @override
+  String get restoreCredentialsMessage =>
+      '此备份包含加密的 API Key 和密码，输入备份时设置的密码即可一并恢复。';
+
+  @override
+  String get wrongPassword => '密码不正确';
+
+  @override
+  String get skip => '跳过';
+
+  @override
+  String get themeStyle => '主题风格';
+
+  @override
+  String get themeStylePaper => '纸墨';
+
+  @override
+  String get themeStyleVivid => '随色';
+
+  @override
+  String get themeStyleMist => '雾凇';
+
+  @override
+  String get themeStyleMoss => '苔原';
+
+  @override
+  String get themeStyleDusk => '暮色';
+
+  @override
+  String get themeStyleGraphite => '石墨';
+
+  @override
+  String get themeStyleHint => '风格决定页面与文字的色调，主题色决定强调色。';
+
+  @override
+  String get ambientBackdrop => '氛围光';
+
+  @override
+  String get ambientBackdropDesc => '一级页面背后铺一层来自主题色的柔光';
+
+  @override
+  String get generalInterface => '界面';
+
+  @override
+  String get floatingBars => '悬浮玻璃栏';
+
+  @override
+  String get floatingBarsDesc => '底部各种栏悬浮在内容上方，呈磨砂玻璃质感';
+
+  @override
+  String get chatEmptyTitle => '关于这篇文献，想问什么？';
+
+  @override
+  String get chatStarterSummary => '总结这篇文献的核心贡献';
+
+  @override
+  String get chatStarterMethod => '梳理研究方法与实验设置';
+
+  @override
+  String get chatStarterLimits => '这篇论文有哪些局限？';
+
+  @override
+  String get chatStarterPlain => '用通俗的话解释摘要';
+
+  @override
+  String get chatThinking => '正在思考';
+
+  @override
+  String get aiIntentExplain => '解释';
+
+  @override
+  String get aiIntentSimplify => '说人话';
+
+  @override
+  String get aiIntentExample => '举个例子';
+
+  @override
+  String get aiIntentChallenge => '挑毛病';
+
+  @override
+  String get aiIntentFree => '自由提问';
+
+  @override
+  String get aiPromptExplain => '解释这段话在文中的意思。';
+
+  @override
+  String get aiPromptSimplify => '用通俗的话重新讲一遍。';
+
+  @override
+  String get aiPromptExample => '举一个具体的例子说明。';
+
+  @override
+  String get aiPromptChallenge => '这段论述有什么可以质疑的地方？';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -6569,12 +6769,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '連續上下捲動。寬螢幕雙語按段落左原文、右譯文對照，PDF 雙語並排顯示同一頁；窄視窗自動調整。';
 
   @override
-  String get readerContinuousReading => '連續閱讀';
-
-  @override
-  String get readerContinuousReadingHint => '正文連續上下捲動，雙語對照隨視窗寬度自動切換左右或上下版面。';
-
-  @override
   String get restoreModeOverwrite => '覆寫還原';
 
   @override
@@ -6822,4 +7016,210 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String autoBackupFailed(String error) {
     return '自動備份失敗：$error';
   }
+
+  @override
+  String migratingData(int done, int total) {
+    return '正在遷移資料 $done/$total';
+  }
+
+  @override
+  String dataStartFailed(String code) {
+    return '無法開啟應用資料（$code）';
+  }
+
+  @override
+  String get otterErrorInvalidArgument => '請求無效，請檢查輸入後重試';
+
+  @override
+  String get otterErrorInvalidData => '資料已損毀或格式不受支援';
+
+  @override
+  String get otterErrorIo => '無法讀寫本機檔案';
+
+  @override
+  String get otterErrorDatabase => '文庫資料庫無法更新';
+
+  @override
+  String get otterErrorConflict => '資料已被其他操作修改，請重試';
+
+  @override
+  String get otterErrorUnsupportedDatabase => '該文庫由較新版本的 OtterPad 建立';
+
+  @override
+  String get otterErrorCancelled => '已取消';
+
+  @override
+  String get otterErrorNetwork => '網路請求失敗，請檢查網路後重試';
+
+  @override
+  String get otterErrorAuthentication => '認證失敗，請檢查 API Key 或帳號';
+
+  @override
+  String get otterErrorRateLimited => '請求過於頻繁，請稍後重試';
+
+  @override
+  String get otterErrorQuotaExceeded => '服務額度已用完';
+
+  @override
+  String get otterErrorRemote => '服務回傳錯誤';
+
+  @override
+  String get otterErrorNotFound => '未找到';
+
+  @override
+  String get otterErrorUnsupported => '不支援此操作';
+
+  @override
+  String get otterErrorPdf => '無法開啟該 PDF';
+
+  @override
+  String get otterErrorLayoutOverflow => '文字超出可用空間';
+
+  @override
+  String get otterErrorRefused => '模型拒絕了該請求';
+
+  @override
+  String get otterErrorIncompleteResponse => '回應不完整，請重試';
+
+  @override
+  String get otterErrorToolLimit => '已達到工具呼叫次數上限';
+
+  @override
+  String get outlineContents => '目錄';
+
+  @override
+  String get outlineContentsEmpty => '未識別到章節標題';
+
+  @override
+  String get outlineFigures => '圖表';
+
+  @override
+  String get outlineReferences => '參考文獻';
+
+  @override
+  String get graphicalSummary => '總結圖';
+
+  @override
+  String get backupCredentials => '備份金鑰';
+
+  @override
+  String get backupCredentialsOn => '已開啟，以你設定的密碼加密';
+
+  @override
+  String get backupCredentialsOff => '備份不含 API Key 與密碼';
+
+  @override
+  String get backupCredentialsMessage =>
+      '備份將附帶 API Key 與密碼，並以此密碼加密。還原時需要輸入它，忘記後無法找回。';
+
+  @override
+  String get confirmPassword => '確認密碼';
+
+  @override
+  String get passwordMismatch => '兩次輸入的密碼不一致';
+
+  @override
+  String passwordTooShort(int count) {
+    return '至少 $count 個字元';
+  }
+
+  @override
+  String get turnOff => '關閉';
+
+  @override
+  String get restoreCredentialsTitle => '還原金鑰';
+
+  @override
+  String get restoreCredentialsMessage =>
+      '此備份包含加密的 API Key 與密碼，輸入備份時設定的密碼即可一併還原。';
+
+  @override
+  String get wrongPassword => '密碼不正確';
+
+  @override
+  String get skip => '略過';
+
+  @override
+  String get themeStyle => '主題風格';
+
+  @override
+  String get themeStylePaper => '紙墨';
+
+  @override
+  String get themeStyleVivid => '隨色';
+
+  @override
+  String get themeStyleMist => '霧凇';
+
+  @override
+  String get themeStyleMoss => '苔原';
+
+  @override
+  String get themeStyleDusk => '暮色';
+
+  @override
+  String get themeStyleGraphite => '石墨';
+
+  @override
+  String get themeStyleHint => '風格決定頁面與文字的色調，主題色決定強調色。';
+
+  @override
+  String get ambientBackdrop => '氛圍光';
+
+  @override
+  String get ambientBackdropDesc => '一級頁面背後鋪一層來自主題色的柔光';
+
+  @override
+  String get generalInterface => '介面';
+
+  @override
+  String get floatingBars => '懸浮玻璃欄';
+
+  @override
+  String get floatingBarsDesc => '底部各種欄懸浮在內容上方，呈磨砂玻璃質感';
+
+  @override
+  String get chatEmptyTitle => '關於這篇文獻，想問什麼？';
+
+  @override
+  String get chatStarterSummary => '總結這篇文獻的核心貢獻';
+
+  @override
+  String get chatStarterMethod => '梳理研究方法與實驗設置';
+
+  @override
+  String get chatStarterLimits => '這篇論文有哪些局限？';
+
+  @override
+  String get chatStarterPlain => '用通俗的話解釋摘要';
+
+  @override
+  String get chatThinking => '正在思考';
+
+  @override
+  String get aiIntentExplain => '解釋';
+
+  @override
+  String get aiIntentSimplify => '說人話';
+
+  @override
+  String get aiIntentExample => '舉個例子';
+
+  @override
+  String get aiIntentChallenge => '挑毛病';
+
+  @override
+  String get aiIntentFree => '自由提問';
+
+  @override
+  String get aiPromptExplain => '解釋這段話在文中的意思。';
+
+  @override
+  String get aiPromptSimplify => '用通俗的話重新講一遍。';
+
+  @override
+  String get aiPromptExample => '舉一個具體的例子說明。';
+
+  @override
+  String get aiPromptChallenge => '這段論述有什麼可以質疑的地方？';
 }

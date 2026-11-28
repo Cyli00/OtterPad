@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/l10n.dart';
 import '../../../services/haptics.dart';
+import '../../../core/design_tokens.dart';
 
 class ReaderPdfSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -10,6 +11,10 @@ class ReaderPdfSearchBar extends StatelessWidget {
   final VoidCallback onClear;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
+  final String? hintText;
+
+  /// 输入框与退出按钮之间的附加控件，例如命中计数与上下跳转。
+  final Widget? trailing;
 
   const ReaderPdfSearchBar({
     super.key,
@@ -19,6 +24,8 @@ class ReaderPdfSearchBar extends StatelessWidget {
     required this.onClear,
     required this.onChanged,
     required this.onSubmitted,
+    this.hintText,
+    this.trailing,
   });
 
   @override
@@ -54,7 +61,7 @@ class ReaderPdfSearchBar extends StatelessWidget {
                   textAlignVertical: TextAlignVertical.center,
                   style: TextStyle(color: cs.onSurface, fontSize: 15),
                   decoration: InputDecoration(
-                    hintText: context.l10n.searchPdfContentHint,
+                    hintText: hintText ?? context.l10n.searchPdfContentHint,
                     hintStyle: TextStyle(
                       color: cs.onSurfaceVariant.withAlpha(160),
                       fontSize: 15,
@@ -83,7 +90,7 @@ class ReaderPdfSearchBar extends StatelessWidget {
                     fillColor: cs.surfaceContainerHigh,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -93,6 +100,7 @@ class ReaderPdfSearchBar extends StatelessWidget {
                 ),
               ),
             ),
+            ?trailing,
             const SizedBox(width: 4),
             IconButton(
               icon: Icon(
@@ -162,8 +170,9 @@ class ReaderHighlightSearchBar extends StatelessWidget {
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: cs.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(20),
+                    color: cs.surfaceContainerLowest,
+                    borderRadius: AppRadius.mdAll,
+                    border: Border.all(color: AppStroke.rule(cs)),
                   ),
                   child: Row(
                     children: [

@@ -17,8 +17,14 @@ import '../../../services/snackbar_service.dart';
 import '../../../core/l10n.dart';
 import '../../../services/translation_bidi.dart';
 import '../../../services/translation_highlight_parser.dart';
-import '../../../services/translation_service.dart';
+import '../../../core/otter_error_text.dart';
+import '../../../core/rust_ai.dart';
+import '../../../core/rust_backend.dart';
+import '../../../src/rust/api.dart' show cancelTask;
+import '../../../src/rust/api/translate.dart';
+import '../../../src/rust/error.dart';
 import '../../../widgets/tactile_press.dart';
+import '../../../core/design_tokens.dart';
 
 /// 打开一个流式翻译小窗口展示 [sourceText] 的译文。
 ///
@@ -75,6 +81,7 @@ class _TranslationPopup extends ConsumerStatefulWidget {
 
 class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
   StreamSubscription<String>? _sub;
+  String? _task;
   String _latest = '';
   Object? _error;
   bool _done = false;
@@ -115,14 +122,14 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
 
   String get _effectiveFullText => widget.fullText ?? widget.sourceText;
 
-  String get _errorText => '$_error'.replaceFirst('Exception: ', '');
+  String get _errorText =>
+      _error == null ? '' : errorText(context.l10n, _error!);
 
   ({String text, int? hlStart, int? hlEnd}) _parseTranslationHighlight() {
     return TranslationHighlightParser.parse(_latest, _hlSegmentIndex);
   }
 
   void _start() {
-    final agentState = ref.read(effectiveAgentApiProvider);
     final config = ref.read(translationConfigProvider);
 
     String textToTranslate = _effectiveFullText;
@@ -136,11 +143,23 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
       _hlSegmentIndex = segmented.hlSegmentIndex;
     }
 
-    final stream = TranslationService.translateStream(
-      text: textToTranslate,
-      agentState: agentState,
-      translationConfig: config,
-    );
+    final model = textModelSelection(ref.read(agentApiProvider));
+    final task = _task = rustTaskId('translate-selection');
+    final stream = model == null
+        ? Stream<String>.error(
+            const OtterError(code: ErrorCode.invalidArgument, detail: 'model'),
+          )
+        : _snapshots(
+            RustBackend.instance.translateSelection(
+              options: TranslateSelection(
+                text: textToTranslate,
+                model: model,
+                config: translationConfig(config),
+                useCache: true,
+              ),
+              taskId: task,
+            ),
+          );
 
     _sub = stream.listen(
       (value) {
@@ -183,8 +202,23 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
     );
   }
 
+  /// Rust 每次推送截至当前的完整译文。
+  static Stream<String> _snapshots(Stream<TranslateEvent> events) async* {
+    await for (final event in events) {
+      switch (event) {
+        case TranslateEvent_Snapshot(:final text):
+          yield text;
+        case TranslateEvent_Failed(:final error):
+          throw error;
+        default:
+      }
+    }
+  }
+
   @override
   void dispose() {
+    final task = _task;
+    if (task != null && !_done) cancelTask(taskId: task);
     _sub?.cancel();
     _sourceScrollCtrl.dispose();
     _bodyScrollCtrl.dispose();
@@ -197,7 +231,9 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
     final cs = theme.colorScheme;
     return Dialog(
       backgroundColor: cs.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 540, maxHeight: 560),
@@ -229,7 +265,7 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
           height: 40,
           decoration: BoxDecoration(
             color: cs.primaryContainer,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Icon(
             Symbols.translate_rounded,
@@ -241,9 +277,7 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
         const SizedBox(width: 12),
         Text(
           context.l10n.translateText,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: theme.textTheme.titleLarge?.copyWith(),
         ),
         const Spacer(),
         IconButton(
@@ -308,8 +342,8 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: cs.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.outlineVariant.withAlpha(80)),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(color: cs.outlineVariant),
         ),
         child: Scrollbar(
           controller: _sourceScrollCtrl,
@@ -486,7 +520,7 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
               // 与 toolbar 色盘同款横排圆点，配色随对话框主题
               color: cs.surfaceContainerHigh,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               // 成功反馈靠按钮自身（图标变 ✓ + 触觉）：snackbar 渲染在
               // 页面 Scaffold 层，会被对话框的模糊 barrier 盖住，看不见。
@@ -512,7 +546,7 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
                           child: TactilePress(
                             onTap: () => Navigator.pop(menuContext, color),
                             baseColor: Colors.transparent,
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: Container(
                               width: 22,
                               height: 22,
@@ -538,7 +572,7 @@ class _TranslationPopupState extends ConsumerState<_TranslationPopup> {
             ),
             tooltip: context.l10n.copy,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             onSelected: (value) {
               Haptics.soft();

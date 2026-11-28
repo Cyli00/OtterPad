@@ -5428,18 +5428,6 @@ abstract class AppLocalizations {
   /// **'Read with continuous scrolling. On wide screens, bilingual text pairs paragraphs side by side; bilingual PDFs pair the same page. Layout adapts in narrow windows.'**
   String get readerAutoLayoutHint;
 
-  /// No description provided for @readerContinuousReading.
-  ///
-  /// In en, this message translates to:
-  /// **'Continuous reading'**
-  String get readerContinuousReading;
-
-  /// No description provided for @readerContinuousReadingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Continuous vertical reading. Bilingual paragraphs switch between side-by-side and stacked layouts as the window changes.'**
-  String get readerContinuousReadingHint;
-
   /// No description provided for @restoreModeOverwrite.
   ///
   /// In en, this message translates to:
@@ -6591,6 +6579,402 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Auto backup failed: {error}'**
   String autoBackupFailed(String error);
+
+  /// No description provided for @migratingData.
+  ///
+  /// In en, this message translates to:
+  /// **'Migrating data {done}/{total}'**
+  String migratingData(int done, int total);
+
+  /// No description provided for @dataStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open app data ({code})'**
+  String dataStartFailed(String code);
+
+  /// No description provided for @otterErrorInvalidArgument.
+  ///
+  /// In en, this message translates to:
+  /// **'The request is invalid. Check the input and try again.'**
+  String get otterErrorInvalidArgument;
+
+  /// No description provided for @otterErrorInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'The data is damaged or in an unsupported format.'**
+  String get otterErrorInvalidData;
+
+  /// No description provided for @otterErrorIo.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or write local files.'**
+  String get otterErrorIo;
+
+  /// No description provided for @otterErrorDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'The library database could not be updated.'**
+  String get otterErrorDatabase;
+
+  /// No description provided for @otterErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The data changed meanwhile. Please try again.'**
+  String get otterErrorConflict;
+
+  /// No description provided for @otterErrorUnsupportedDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'This library was created by a newer version of OtterPad.'**
+  String get otterErrorUnsupportedDatabase;
+
+  /// No description provided for @otterErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get otterErrorCancelled;
+
+  /// No description provided for @otterErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network request failed. Check the connection and try again.'**
+  String get otterErrorNetwork;
+
+  /// No description provided for @otterErrorAuthentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Check the API key or account.'**
+  String get otterErrorAuthentication;
+
+  /// No description provided for @otterErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Please wait and try again.'**
+  String get otterErrorRateLimited;
+
+  /// No description provided for @otterErrorQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'The service quota is used up.'**
+  String get otterErrorQuotaExceeded;
+
+  /// No description provided for @otterErrorRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'The service returned an error.'**
+  String get otterErrorRemote;
+
+  /// No description provided for @otterErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get otterErrorNotFound;
+
+  /// No description provided for @otterErrorUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This operation is not supported.'**
+  String get otterErrorUnsupported;
+
+  /// No description provided for @otterErrorPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF could not be opened.'**
+  String get otterErrorPdf;
+
+  /// No description provided for @otterErrorLayoutOverflow.
+  ///
+  /// In en, this message translates to:
+  /// **'The text does not fit in the available space.'**
+  String get otterErrorLayoutOverflow;
+
+  /// No description provided for @otterErrorRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The model refused the request.'**
+  String get otterErrorRefused;
+
+  /// No description provided for @otterErrorIncompleteResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The response was cut off. Please try again.'**
+  String get otterErrorIncompleteResponse;
+
+  /// No description provided for @otterErrorToolLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool call limit was reached.'**
+  String get otterErrorToolLimit;
+
+  /// No description provided for @outlineContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get outlineContents;
+
+  /// No description provided for @outlineContentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No section headings found'**
+  String get outlineContentsEmpty;
+
+  /// No description provided for @outlineFigures.
+  ///
+  /// In en, this message translates to:
+  /// **'Figures'**
+  String get outlineFigures;
+
+  /// No description provided for @outlineReferences.
+  ///
+  /// In en, this message translates to:
+  /// **'References'**
+  String get outlineReferences;
+
+  /// No description provided for @graphicalSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphical Summary'**
+  String get graphicalSummary;
+
+  /// No description provided for @backupCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up credentials'**
+  String get backupCredentials;
+
+  /// No description provided for @backupCredentialsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Included, encrypted with your password'**
+  String get backupCredentialsOn;
+
+  /// No description provided for @backupCredentialsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys and passwords are not included'**
+  String get backupCredentialsOff;
+
+  /// No description provided for @backupCredentialsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups will include API keys and passwords, encrypted with this password. You need it to restore them, and it cannot be recovered if forgotten.'**
+  String get backupCredentialsMessage;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPassword;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get passwordMismatch;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least {count} characters'**
+  String passwordTooShort(int count);
+
+  /// No description provided for @turnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get turnOff;
+
+  /// No description provided for @restoreCredentialsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore credentials'**
+  String get restoreCredentialsTitle;
+
+  /// No description provided for @restoreCredentialsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup includes encrypted API keys and passwords. Enter the password set when backing up to restore them as well.'**
+  String get restoreCredentialsMessage;
+
+  /// No description provided for @wrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password'**
+  String get wrongPassword;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @themeStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme style'**
+  String get themeStyle;
+
+  /// No description provided for @themeStylePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get themeStylePaper;
+
+  /// No description provided for @themeStyleVivid.
+  ///
+  /// In en, this message translates to:
+  /// **'Vivid'**
+  String get themeStyleVivid;
+
+  /// No description provided for @themeStyleMist.
+  ///
+  /// In en, this message translates to:
+  /// **'Mist'**
+  String get themeStyleMist;
+
+  /// No description provided for @themeStyleMoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Moss'**
+  String get themeStyleMoss;
+
+  /// No description provided for @themeStyleDusk.
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk'**
+  String get themeStyleDusk;
+
+  /// No description provided for @themeStyleGraphite.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get themeStyleGraphite;
+
+  /// No description provided for @themeStyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Style sets the tone of pages and text; theme color sets the accent.'**
+  String get themeStyleHint;
+
+  /// No description provided for @ambientBackdrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient glow'**
+  String get ambientBackdrop;
+
+  /// No description provided for @ambientBackdropDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft wash of your theme color behind the main pages'**
+  String get ambientBackdropDesc;
+
+  /// No description provided for @generalInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface'**
+  String get generalInterface;
+
+  /// No description provided for @floatingBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating glass bars'**
+  String get floatingBars;
+
+  /// No description provided for @floatingBarsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom bars float above the content as frosted glass'**
+  String get floatingBarsDesc;
+
+  /// No description provided for @chatEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to know about this paper?'**
+  String get chatEmptyTitle;
+
+  /// No description provided for @chatStarterSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize the key contributions'**
+  String get chatStarterSummary;
+
+  /// No description provided for @chatStarterMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk me through the method and setup'**
+  String get chatStarterMethod;
+
+  /// No description provided for @chatStarterLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'What are the limitations?'**
+  String get chatStarterLimits;
+
+  /// No description provided for @chatStarterPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain the abstract in plain language'**
+  String get chatStarterPlain;
+
+  /// No description provided for @chatThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get chatThinking;
+
+  /// No description provided for @aiIntentExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain'**
+  String get aiIntentExplain;
+
+  /// No description provided for @aiIntentSimplify.
+  ///
+  /// In en, this message translates to:
+  /// **'Simplify'**
+  String get aiIntentSimplify;
+
+  /// No description provided for @aiIntentExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example'**
+  String get aiIntentExample;
+
+  /// No description provided for @aiIntentChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge'**
+  String get aiIntentChallenge;
+
+  /// No description provided for @aiIntentFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything'**
+  String get aiIntentFree;
+
+  /// No description provided for @aiPromptExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain what this passage means in context.'**
+  String get aiPromptExplain;
+
+  /// No description provided for @aiPromptSimplify.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this again in plain language.'**
+  String get aiPromptSimplify;
+
+  /// No description provided for @aiPromptExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me a concrete example of this.'**
+  String get aiPromptExample;
+
+  /// No description provided for @aiPromptChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'What could be questioned in this argument?'**
+  String get aiPromptChallenge;
 }
 
 class _AppLocalizationsDelegate

@@ -5,8 +5,6 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   desktop_drop
   dynamic_color
-  flutter_inappwebview_windows
-  flutter_secure_storage_windows
   gal
   pasteboard
   screen_retriever_windows
@@ -17,7 +15,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
   jni
-  sqlite3_simple
+  otter_core
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)
