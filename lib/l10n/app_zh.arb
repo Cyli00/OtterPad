@@ -654,7 +654,7 @@
   "addByIdentifierSubtitle": "输入 DOI、PMID、arXiv ID 或 ISBN 直接创建条目",
   "rebuildLibrarySubtitle": "重新扫描目录，补回 PDF 并重试提取核心元数据",
   "downloadPdf": "下载 PDF",
-  "viewLibraryTotal": "查看文库 · 共 {count} 篇",
+  "viewLibrary": "查看文库",
   "addedDocumentsToFavorite": "已添加 {count} 篇文献",
   "searchDocumentHint": "搜索文献标题 / 作者 / 期刊",
   "noDocumentsInLibrary": "暂无文献，请添加 PDF 文件到文库",

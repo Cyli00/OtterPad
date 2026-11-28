@@ -207,7 +207,6 @@ class ShelfPage extends ConsumerWidget {
                           style: const TextStyle(fontSize: 15, height: 1.0),
                         ),
                         pdfAssets: pdfAssets,
-                        totalCount: fav.documentIds.length,
                         maxWidth: maxW,
                         margin: maxW >= 900
                             ? EdgeInsets.zero

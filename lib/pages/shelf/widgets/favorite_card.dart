@@ -18,7 +18,6 @@ class FavoriteCard extends StatelessWidget {
   final String subtitle;
   final Widget? subtitleIcon;
   final List<String> pdfAssets;
-  final int totalCount;
   final VoidCallback onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -31,7 +30,6 @@ class FavoriteCard extends StatelessWidget {
     required this.subtitle,
     this.subtitleIcon,
     required this.pdfAssets,
-    required this.totalCount,
     required this.onTap,
     this.onEdit,
     this.onDelete,
@@ -136,10 +134,9 @@ class FavoriteCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              context.l10n.viewLibraryTotal(totalCount),
+                              context.l10n.viewLibrary,
                               style: theme.textTheme.labelLarge?.copyWith(
                                 color: cs.onSurface,
-                                fontFeatures: AppType.tabular,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
