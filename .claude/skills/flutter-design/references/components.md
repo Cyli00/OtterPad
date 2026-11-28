@@ -9,7 +9,7 @@
 
 - 形状与底色取主题：纸色 `surfaceContainerLowest` + 1px 细线 + `AppRadius.lg`（28，连续曲率），阴影 `AppShadows.dialog`；不在 `AlertDialog` 上写 `backgroundColor` / `shape`。自定义 `Material` 用 `AppShape.lg(AppStroke.side(cs))`（`RoundedSuperellipseBorder`），不要再写 `RoundedRectangleBorder`。padding 为 `fromLTRB(24, 24, 24, 20)`。
 - 配置型最大宽度 540；创建型沿用 `(w * 0.85).clamp(320, 480)`。小窗口仍需服从可用空间约束。
-- 标题为 `titleLarge`（衬线、w500），不加粗。关闭按钮用 `RuleIconButton`，不用圆形填充按钮。表单分区标签用 `AppType.eyebrow` + `eyebrowText`。
+- 标题为 `titleLarge`（界面字体、w600）。关闭按钮用 `RuleIconButton`，不用圆形填充按钮。表单分区标签用 `AppType.eyebrow` + `eyebrowText`。
 - 底部统一 `TextButton`，取消和确认沿用默认主题，危险操作使用 `cs.error` 文字。
 - 按钮靠右排列、间距 8，不使用填充按钮、描边按钮或等宽拉伸，不自定义按钮 padding 和圆角。
 - 点击选项即确认的选择型弹窗仅保留清除与取消操作。
@@ -84,22 +84,21 @@ Folio 里「卡片」分三种，都不铺 `surfaceContainer*` 底色：
 
 | 种类 | 做法 |
 |---|---|
-| 网格文献卡 | 封面本身就是卡片：纸色 + 细线 + `AppRadius.xs` + `AppShadows.page`；悬停换 `AppShadows.cardHover` 并上移 2px。进度是封面底边的 `ProgressLine`。封面下方衬线标题 15px、`期刊 · 年份` 与百分比一行 |
-| 列表文献条目 | 纸页条目：纸色 + 细线 + `AppRadius.md`；缩略图细线 + 页影；衬线 17px 标题、斜体期刊、等宽年份；批注为左侧细线 + 衬线斜体 |
-| 收藏 / 分组卡 | 纸色 + 细线 + `AppRadius.md`，`titleLarge` 衬线标题；底部链接行上方一条细线 |
+| 网格文献卡 | 封面本身就是卡片：纸色 + 细线 + `AppRadius.xs` + `AppShadows.page`；悬停换 `AppShadows.cardHover` 并上移 2px。进度是封面底边的 `ProgressLine`。封面下方标题 15px、`期刊 · 年份` 与百分比一行 |
+| 列表文献条目 | 纸页条目：纸色 + 细线 + `AppRadius.md`；缩略图细线 + 页影；17px 标题、期刊、等宽年份；批注为左侧细线 + 次要色正文 |
+| 收藏 / 分组卡 | 纸色 + 细线 + `AppRadius.md`，`titleLarge` 标题，下面一行图标 + 篇数；底部链接行上方一条细线，只写「查看文库」，不再重复篇数 |
 
 - 静止时无阴影（`AppShadows.card` 为空），只有封面类「一张纸」用 `page` 阴影。
 - 点击使用 `TactilePress`，`highlightSize: Size.zero`，卡片推荐 `pressedScale: 0.98`。
 - 选中：2px `primary` 边框 + 淡彩底（`primaryContainer` 即强调色淡彩）+ 方形勾选，以 `kAnimFast` 过渡。
 
-## 刊头、细线图标按钮与进度线
+## 页面标题、细线图标按钮与进度线
 
 | 组件 | 文件 | 用法 |
 |---|---|---|
-| `Masthead` | `lib/widgets/masthead.dart` | 每个一级页面唯一的大字：衬线标题（`AppType.masthead`）+ 可选眉题 + `RollingNumber` 计数；右侧放搜索框或操作。不要再加第二个大标题 |
+| `Masthead` | `lib/widgets/masthead.dart` | 每个一级页面唯一的大字（`AppType.masthead`），右侧放操作；不带日期、计数。不要再加第二个大标题 |
 | `RuleIconButton` | `lib/widgets/rule_icon_button.dart` | 页面级图标按钮：透明底 + 1px 细线方框（`AppRadius.sm`）；悬停加深细线，`selected` 墨色反白，`danger` 用 error 色图标。替代 `primaryContainer` 圆形填充按钮 |
 | `ProgressLine` / `ProgressChip` | `lib/widgets/progress_chip.dart` | 阅读进度：2px 墨线 + 等宽百分比，不用胶囊 |
-| `RollingNumber` | `lib/widgets/rolling_number.dart` | 会变化的计数：逐位滚动，减少动态效果时直接切换 |
 
 ## TextField
 
@@ -219,7 +218,7 @@ SegmentedButton 的项目样式：
 | 入口 · 阅读器底栏 | `_AskAiOrbButton`：52×48，内含 30 的光球 + sparkle 图标，对话打开时光球进入 thinking 并加 primary 外环 |
 | 入口 · 选区菜单 | 操作栏下方的 `_AiIntentStrip`：深色胶囊 + 主题三色渐变描边；光球和「自由提问」固定在两端，中间四个意图（解释 / 说人话 / 举个例子 / 挑毛病）横向滚动、右缘渐隐；意图依次从左滑入。点意图 = 带引用打开对话并立即发送对应提示词；点「自由提问」= 只带引用打开对话 |
 | 自动发送 | `DocumentChatPageArgs.initialPrompt`；页面在首帧后填入并发送，停靠栏通过 `onQuoteConsumed` 清掉 |
-| 空状态 | 64 光球 + 衬线大标题 + 文档名 + 四张起手卡（`_StarterCard`，宽 ≥ 520 时两列，错峰入场）；有待发引用时换成意图卡，标签就是完整提示词 |
+| 空状态 | 64 光球 + 大标题 + 文档名 + 四张起手卡（`_StarterCard`，宽 ≥ 520 时两列，错峰入场）；有待发引用时换成意图卡，标签就是完整提示词 |
 | 气泡 | 用户：`primaryContainer → tertiaryContainer` 渐变，28 圆角、右下角收成 6，文字 `onSurface`，最大宽 86%；助手：无底色，顶部一枚 20 的光球 |
 | 新消息 | `_MessageEntrance` 弹簧（stiffness 420、damping 28）上滑 + 放大，用户消息从右侧进；正在流式输出的那条不做入场 |
 | 思考中 | 22 的光球（thinking）+ `ShimmerText` 流光「正在思考」 |
