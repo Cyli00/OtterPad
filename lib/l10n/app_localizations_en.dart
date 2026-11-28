@@ -3916,11 +3916,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get generalInterface => 'Interface';
 
   @override
-  String get floatingBars => 'Floating glass bars';
+  String get floatingBars => 'Floating bars';
 
   @override
   String get floatingBarsDesc =>
-      'Bottom bars float above the content as frosted glass';
+      'Bottom bars float above the content as raised capsules';
 
   @override
   String get chatEmptyTitle => 'What would you like to know about this paper?';

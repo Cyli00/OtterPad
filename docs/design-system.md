@@ -28,7 +28,7 @@
 | 每页一个重心 | 页面刊头是唯一的大字；栏目标题降为小号加宽字距的眉题 |
 | 浮起才有影 | 静止的卡片、分组不投影；菜单、浮层、弹窗用「近处实影 + 远处环境影」双层阴影 |
 | 有生命的 AI | 问 AI 有自己的形象（会转、会呼吸的光球）和专属动效，其余界面动效照旧走弹簧 token |
-| 可选的悬浮玻璃 | 底部各栏默认是悬浮的液态玻璃样式，可在「通用设置 › 界面」关掉 |
+| 可选的悬浮底栏 | 底部各栏默认浮起成纸色胶囊（主题实色 + 细线 + 浮层阴影，不做模糊），可在「通用设置 › 界面」关掉 |
 
 ## Token
 
@@ -117,14 +117,14 @@
 | 设置首页 | 色块图标 + 圆角卡 | 细线图标盒、选中为淡彩底 + 主题色图标 |
 | 进度 | `primaryContainer` 胶囊 | 2px 进度线 + 等宽百分比 |
 | 图标按钮 | `primaryContainer` 圆形填充 | `RuleIconButton`：透明底 + 细线方框（14 圆角），悬停加深，选中墨色反白 |
-| 导航 | 药丸指示器 | 侧栏：会沿水平方向弹开的 `primaryContainer` 胶囊；底栏：胶囊指示器。打开悬浮玻璃后底栏变成 `FloatingGlassNav`：浮起的玻璃胶囊，选中处有一枚会被拉长再回弹的液态透镜 |
+| 导航 | 药丸指示器 | 侧栏：会沿水平方向弹开的 `primaryContainer` 胶囊；底栏：胶囊指示器。打开悬浮底栏后底栏变成 `FloatingNav`：浮起的纸色胶囊，选中处的 `primaryContainer` 指示器移动时会被拉长再回弹 |
 | Tabs | 居中、primary 色、3px 指示器 | 左对齐、`primaryContainer` 胶囊指示器、无分隔线 |
 | 弹窗 | `surfaceContainerLow` + 28 圆角 | 纸色 + 细线 + 28 连续曲率圆角，衬线标题，双层阴影 |
 | 底部面板 | 28 圆角 + `surfaceContainerHigh` | 28 连续曲率圆角 + 纸色 + 细线顶边 |
 | 反馈条 | 12 圆角 | 20 圆角，墨色底（保持单槽逻辑） |
-| 阅读器底栏 | 平铺工具栏 + 「问 AI」图标 | 中间是会转的 AI 光球按钮；悬浮玻璃打开时整条栏浮起成玻璃胶囊，随工具栏显隐滑入滑出 |
+| 阅读器底栏 | 平铺工具栏 + 「问 AI」图标 | 中间是会转的 AI 光球按钮；悬浮底栏打开时整条栏浮起成纸色胶囊，随工具栏显隐滑入滑出 |
 | 选区菜单 | 操作栏里一个「问 AI」图标 | 操作栏下方多一条意图条：解释、说人话、举个例子、挑毛病，右端固定「自由提问」；点一下直接打开对话并发送 |
-| 问 AI 对话 | 普通 AppBar + 气泡 + 输入框 | 标题旁的光球随发送转快；空状态是大光球 + 四张起手卡（带引用时换成意图卡）；用户气泡是 `primaryContainer→tertiaryContainer` 渐变；新消息弹簧入场；思考中是光球 + 流光文字；输入框是 28 圆角的浮起胶囊（悬浮玻璃时为玻璃），发送中外圈有一道流动的极光描边；宽屏上对话与输入框收在 760 宽内 |
+| 问 AI 对话 | 普通 AppBar + 气泡 + 输入框 | 标题旁的光球随发送转快；空状态是大光球 + 四张起手卡（带引用时换成意图卡）；用户气泡是 `primaryContainer→tertiaryContainer` 渐变；新消息弹簧入场；思考中是光球 + 流光文字；输入框是 28 圆角的浮起胶囊，发送中外圈有一道流动的极光描边；宽屏上对话与输入框收在 760 宽内 |
 | 标签 / 图标盒 | `primaryContainer` 饱和色块 | 强调色淡彩或细线方框 |
 | 分段按钮 | `primaryContainer` 选中 | 墨色反白选中 |
 
@@ -138,8 +138,8 @@
 | `RollingNumber`（`lib/widgets/rolling_number.dart`） | 逐位滚动的数字 |
 | `ThemeStylePicker`（`lib/pages/setting/theme_style_picker.dart`） | 主题风格卡片：每张卡用真实配色画一页缩略界面 |
 | `AmbientBackdrop`（`lib/widgets/glass/ambient_backdrop.dart`） | 一级页面背后的氛围光 |
-| `LiquidGlass` / `BarSurface`（`lib/widgets/glass/liquid_glass.dart`） | 液态玻璃面板：背景模糊 + 饱和度提升 + 半透明着色 + 渐变高光描边；`BarSurface` 按开关在玻璃与实色之间切换 |
-| `FloatingGlassNav`（`lib/widgets/adaptive/adaptive_navigation.dart`） | 悬浮玻璃底部导航，透镜两条边各走一套弹簧，前缘快、后缘慢，移动时被拉长 |
+| `FloatingSurface` / `BarSurface`（`lib/widgets/floating_surface.dart`） | 悬浮面板：`surfaceContainerLowest` 实色 + 细线 + `AppShadows.bar`；`BarSurface` 按开关在悬浮与平铺之间切换 |
+| `FloatingNav`（`lib/widgets/layout/adaptive_navigation.dart`） | 悬浮底部导航，指示器两条边各走一套弹簧，前缘快、后缘慢，移动时被拉长 |
 | `AiOrb` / `ShimmerText` / `AuroraRing`（`lib/widgets/ai_orb.dart`） | 问 AI 的光球形象、流光文字、发送中的极光描边；都尊重系统「减少动效」 |
 
 ## 不做的事

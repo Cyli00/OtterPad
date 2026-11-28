@@ -4,7 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/l10n.dart';
 import '../../../core/folio_look.dart';
 import '../../../widgets/ai_orb.dart';
-import '../../../widgets/glass/liquid_glass.dart';
+import '../../../widgets/floating_surface.dart';
 import '../../../widgets/tactile_press.dart';
 import '../../../services/haptics.dart';
 import '../../../providers/document_translation_provider.dart';
@@ -114,10 +114,10 @@ class ReaderBottomBar extends StatelessWidget {
     }
 
     if (FolioLook.of(context).floatingBars) {
-      // 悬浮玻璃：一枚胶囊浮在正文上，左右与底部留出呼吸空间
+      // 悬浮底栏：一枚胶囊浮在正文上，左右与底部留出呼吸空间
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: LiquidGlass(
+        child: FloatingSurface(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: SizedBox(height: 60, child: _buildActionRow(context)),
         ),

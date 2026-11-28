@@ -3752,10 +3752,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generalInterface => '界面';
 
   @override
-  String get floatingBars => '悬浮玻璃栏';
+  String get floatingBars => '悬浮底栏';
 
   @override
-  String get floatingBarsDesc => '底部各种栏悬浮在内容上方，呈磨砂玻璃质感';
+  String get floatingBarsDesc => '底部各种栏以浮起的胶囊悬在内容上方';
 
   @override
   String get chatEmptyTitle => '关于这篇文献，想问什么？';
@@ -7173,10 +7173,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get generalInterface => '介面';
 
   @override
-  String get floatingBars => '懸浮玻璃欄';
+  String get floatingBars => '懸浮底欄';
 
   @override
-  String get floatingBarsDesc => '底部各種欄懸浮在內容上方，呈磨砂玻璃質感';
+  String get floatingBarsDesc => '底部各種欄以浮起的膠囊懸在內容上方';
 
   @override
   String get chatEmptyTitle => '關於這篇文獻，想問什麼？';
