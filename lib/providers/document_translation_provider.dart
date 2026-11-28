@@ -173,6 +173,7 @@ class DocumentTranslationNotifier
           config: translationConfig(config),
           ignoredSections: config.ignoreSections,
           useCache: useCache,
+          blocks: null,
         ),
         taskId: task,
       )) {
@@ -182,7 +183,10 @@ class DocumentTranslationNotifier
             event: TranslationEvent_Result(:final hash, :final text),
           ):
             translations[hash] = text;
-            state = state.copyWith(translations: Map.of(translations));
+            // 并入当前状态而不是整体替换，翻译期间单独译出的题注不会被覆盖。
+            state = state.copyWith(
+              translations: {...state.translations, hash: text},
+            );
           case TranslateEvent_Paragraph(
             event: TranslationEvent_Progress(:final completed, :final total),
           ):
@@ -293,12 +297,49 @@ class DocumentTranslationNotifier
     await translate(useCache: false);
   }
 
-  /// 题注等单段翻译完成后并入当前语言的译文。
-  void acceptTranslation(String key, String translation, String language) {
-    if (!mounted || language != _language) return;
-    state = state.copyWith(
-      translations: {...state.translations, key: translation},
-    );
+  /// 单独翻译一个块（如图表题注），Rust 把译文存进全文译文，这里并入当前语言。
+  /// 返回译文；未配置模型时返回 null；失败抛出 Rust 错误。
+  Future<String?> translateBlock(String blockId) async {
+    final agentState = _ref.read(effectiveAgentApiProvider);
+    if (!await AiSettingsPrompt.ensureTextModelConfigured(
+      agentState: agentState,
+    )) {
+      return null;
+    }
+    final model = textModelSelection(_ref.read(agentApiProvider));
+    if (model == null || !mounted) return null;
+    final config = _ref.read(translationConfigProvider);
+    String? result;
+    await for (final event in RustBackend.instance.translateDocument(
+      options: TranslateDocument(
+        documentId: documentId,
+        model: model,
+        config: translationConfig(config),
+        ignoredSections: const [],
+        useCache: true,
+        blocks: [blockId],
+      ),
+      taskId: rustTaskId('translate-block'),
+    )) {
+      switch (event) {
+        case TranslateEvent_Paragraph(
+          event: TranslationEvent_Result(:final hash, :final text),
+        ):
+          result = text;
+          if (mounted && config.targetLanguage == _language) {
+            state = state.copyWith(
+              translations: {...state.translations, hash: text},
+            );
+          }
+        case TranslateEvent_Completed(:final report)
+            when report.failures.isNotEmpty:
+          throw OtterError(code: report.failures.first.code, detail: '');
+        case TranslateEvent_Failed(:final error):
+          throw error;
+        default:
+      }
+    }
+    return result;
   }
 
   @override

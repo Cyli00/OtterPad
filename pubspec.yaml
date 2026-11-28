@@ -99,6 +99,10 @@ dependencies:
 
   # 图表查看器：手势缩放、下滑关闭与 Hero 回位
   extended_image: ^10.1.0
+  # 图表查看器：复制图片。^0.5.0 不会漂到 0.6.x（后者依赖 AGP 9 内置 Kotlin；本仓 AGP 8.11.1 且禁止改 android/）
+  pasteboard: ^0.5.0
+  # 图表查看器：移动端保存到相册
+  gal: ^3.0.1
 
 dev_dependencies:
   flutter_test:

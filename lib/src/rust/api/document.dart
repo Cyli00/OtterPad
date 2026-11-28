@@ -9,11 +9,23 @@ import '../document/references.dart';
 import '../document/regions.dart';
 import '../document/structure.dart';
 import '../document/table.dart';
+import '../error.dart';
 import '../frb_generated.dart';
 import '../pdf/figures.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `directory`, `figure_images`
+
+/// 把图表的表格数据导出为文本，见 [`document::table::export`]；没有可导出的数据时返回 `InvalidData`。
+Future<String> exportTables({
+  required List<Table> tables,
+  String? caption,
+  required TableFormat format,
+}) => RustLib.instance.api.crateApiDocumentExportTables(
+  tables: tables,
+  caption: caption,
+  format: format,
+);
 
 /// 译文展示块，见 [`document::translated_block`]。
 Block translatedBlock({required Block source, required String markdown}) =>
@@ -89,6 +101,9 @@ class ReaderFigure {
   final bool crossPage;
   final String kind;
 
+  /// 图表各部分 OCR 给出的表格数据（表格与图表块，跨页时按页序）；没有可用数据时为空。
+  final List<Table> tables;
+
   const ReaderFigure({
     required this.id,
     required this.pageIndex,
@@ -98,6 +113,7 @@ class ReaderFigure {
     required this.blocks,
     required this.crossPage,
     required this.kind,
+    required this.tables,
   });
 
   @override
@@ -109,7 +125,8 @@ class ReaderFigure {
       captionRefs.hashCode ^
       blocks.hashCode ^
       crossPage.hashCode ^
-      kind.hashCode;
+      kind.hashCode ^
+      tables.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -123,7 +140,8 @@ class ReaderFigure {
           captionRefs == other.captionRefs &&
           blocks == other.blocks &&
           crossPage == other.crossPage &&
-          kind == other.kind;
+          kind == other.kind &&
+          tables == other.tables;
 }
 
 class ReaderFigureBlock {

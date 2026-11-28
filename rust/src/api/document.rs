@@ -20,6 +20,8 @@ pub struct ReaderFigure {
     pub blocks: Vec<ReaderFigureBlock>,
     pub cross_page: bool,
     pub kind: String,
+    /// 图表各部分 OCR 给出的表格数据（表格与图表块，跨页时按页序）；没有可用数据时为空。
+    pub tables: Vec<document::Table>,
 }
 /// 图块（含图片型表格）在阅读器中显示的位图。
 pub struct ReaderFigureImage {
@@ -86,6 +88,15 @@ pub(crate) fn directory(storage: &crate::storage::Storage, id: &str) -> Result<s
     }
     library::document_directory(storage, id)
 }
+/// 把图表的表格数据导出为文本，见 [`document::table::export`]；没有可导出的数据时返回 `InvalidData`。
+pub async fn export_tables(
+    tables: Vec<document::Table>,
+    caption: Option<String>,
+    format: document::TableFormat,
+) -> Result<String> {
+    document::table::export(&tables, caption.as_deref(), format)
+        .ok_or_else(|| OtterError::new(ErrorCode::InvalidData, "table export"))
+}
 /// 译文展示块，见 [`document::translated_block`]。
 #[flutter_rust_bridge::frb(sync)]
 pub fn translated_block(source: Block, markdown: String) -> Block {
@@ -111,6 +122,7 @@ impl Backend {
                     block_regions: document::regions::page_regions(
                         document::regions::load_structure(&directory)?.as_ref(),
                         &model.blocks,
+                        &model.figures,
                     ),
                     blocks: model.blocks,
                     figure_assets,
@@ -121,6 +133,12 @@ impl Backend {
                         .figures
                         .into_iter()
                         .map(|f| ReaderFigure {
+                            tables: f
+                                .blocks
+                                .iter()
+                                .filter(|b| matches!(b.block_label.as_str(), "table" | "chart"))
+                                .filter_map(|b| document::Table::parse(&b.block_content))
+                                .collect(),
                             id: f.id,
                             page_index: f.page_index,
                             caption_text: f.caption_text,

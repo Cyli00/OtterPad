@@ -28,6 +28,8 @@ pub struct TranslateDocument {
     pub config: TranslationConfig,
     pub ignored_sections: Vec<String>,
     pub use_cache: bool,
+    /// 只翻译这些块（如单条题注），不按章节跳过；None 表示全文。
+    pub blocks: Option<Vec<String>>,
 }
 pub struct TranslationValue {
     pub hash: String,
@@ -102,10 +104,13 @@ impl Backend {
                 .call(&task.token, "translation_paragraphs", move |state| {
                     // 翻译单位与阅读器的块一致，译文按块的键保存。
                     let model = crate::document::load(&directory(state.storage()?, &document_id)?)?;
-                    Ok(paragraph::blocks(
-                        &model,
-                        &options.ignored_sections.into_iter().collect(),
-                    ))
+                    Ok(match options.blocks {
+                        Some(ids) => paragraph::selected_blocks(&model, &ids),
+                        None => paragraph::blocks(
+                            &model,
+                            &options.ignored_sections.into_iter().collect(),
+                        ),
+                    })
                 })
                 .await?;
             let context = context(self, options.model, &task.token).await?;

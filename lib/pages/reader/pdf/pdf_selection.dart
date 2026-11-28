@@ -29,6 +29,10 @@ class PdfTextSelection {
 
   bool get isEmpty => _anchor == null || _extent == null;
 
+  /// 按文档顺序排好的选区两端；没有选区时为 null。
+  ({PdfTextPosition start, PdfTextPosition end})? get range =>
+      isEmpty ? null : (start: _start, end: _end);
+
   PdfTextPosition get _start =>
       _compare(_anchor!, _extent!) <= 0 ? _anchor! : _extent!;
   PdfTextPosition get _end =>

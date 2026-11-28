@@ -271,7 +271,7 @@ class ReaderController extends ChangeNotifier {
 
   /// 当前选区的锚点；关闭菜单会清除选区，需要稍后再建标注时先取出。
   List<AnchorRange> get selectionAnchors => [
-    for (final (i, s, e) in selectedRanges) _anchor(model.blocks[i], s, e),
+    for (final (i, s, e) in selectedRanges) anchorFor(model.blocks[i], s, e),
   ];
 
   ReaderHighlight? addHighlight(
@@ -341,7 +341,8 @@ class ReaderController extends ChangeNotifier {
     return hit;
   }
 
-  AnchorRange _anchor(Block block, int start, int end) {
+  /// 块内 UTF-16 区间的锚点，规则与 Rust `DocumentModel::anchor` 相同；PDF 视图的选区也用它建标注。
+  AnchorRange anchorFor(Block block, int start, int end) {
     const context = 32;
     final text = block.text;
     final (blockId, language) = _anchorTarget(block);

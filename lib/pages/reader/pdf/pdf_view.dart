@@ -11,8 +11,14 @@ import '../../../core/animation_constants.dart';
 import '../../../core/app_logger.dart';
 import '../../../core/l10n.dart';
 import '../../../core/rust_backend.dart';
+import '../../../data/models/book/highlight.dart';
+import '../../../services/haptics.dart';
+import '../../../src/rust/document.dart';
 import '../../../src/rust/pdf.dart';
 import '../../../src/rust/pdf/geometry.dart' as geo;
+import '../../reader2/reader_controller.dart';
+import '../widgets/selection_toolbar.dart';
+import 'pdf_annotations.dart';
 import 'pdf_controller.dart';
 import 'pdf_page.dart';
 import 'pdf_selection.dart';
@@ -23,7 +29,9 @@ const _maxZoom = 6.0;
 
 /// 基于 Rust 分块渲染的 PDF 视图：纵向连续滚动，按窗口宽度适配，
 /// Ctrl/⌘+滚轮、触控板与双指捏合缩放，放大后可横向滚动；
-/// 鼠标拖选或长按拖选文字，Ctrl/⌘+C 或浮动按钮复制。
+/// 鼠标拖选或长按拖选文字，Ctrl/⌘+C 复制。有文档模型时选区对上块原文即弹出
+/// 标注菜单（高亮、笔记、翻译、问 AI），页面上画出标注，点中标注可编辑；
+/// 对不上块原文的选区只给复制按钮。[sideBySide] 时每页右侧并排一份叠加译文的副本。
 class RustPdfView extends StatefulWidget {
   const RustPdfView({
     super.key,
@@ -37,6 +45,10 @@ class RustPdfView extends StatefulWidget {
     required this.onCopy,
     required this.errorBuilder,
     this.pageLayer,
+    this.reader,
+    this.sideBySide = false,
+    this.onTranslate,
+    this.onAskAi,
   });
 
   final String documentId;
@@ -54,7 +66,24 @@ class RustPdfView extends StatefulWidget {
   final Widget Function(BuildContext context, Object error) errorBuilder;
 
   /// 叠在页面上的图层（如译文），不接收指针事件；返回 null 表示该页没有。
+  /// [sideBySide] 时只叠在右侧副本上，左侧保持原页。
   final Widget? Function(int page, PageInfo info)? pageLayer;
+
+  /// 文档模型与标注；为 null 时（没有解析结果）选区只能复制。
+  final ReaderController? reader;
+  final bool sideBySide;
+
+  /// 选区菜单的「翻译」：文字、菜单锚点（全局坐标）与把译文存为笔记的回调。
+  final void Function(
+    String text,
+    Rect anchor,
+    void Function(String color, String note) addNote,
+  )?
+  onTranslate;
+
+  /// 选区菜单的「问 AI」：文字、锚点与意图条带出的问题（null 为自由提问）。
+  final void Function(String text, List<AnchorRange> anchors, String? prompt)?
+  onAskAi;
 
   @override
   State<RustPdfView> createState() => _RustPdfViewState();
@@ -74,8 +103,9 @@ class _RustPdfViewState extends State<RustPdfView> {
   int _page = -1;
   bool _positioned = false;
 
-  /// 每页一个可见区域通知，按页内逻辑坐标。
+  /// 每页每栏一个可见区域通知（键为 `页 * 2 + 栏`），按页内逻辑坐标。
   final _visible = <int, ValueNotifier<Rect?>>{};
+  int _layoutColumns = 0;
 
   // 双指捏合：活动触点与起始状态。
   final _touches = <int, Offset>{};
@@ -86,9 +116,19 @@ class _RustPdfViewState extends State<RustPdfView> {
   PdfTextSelection? _selection;
   bool _selecting = false;
 
-  /// 复制按钮位置（视图坐标）；选择结束后出现，滚动时收起。
+  /// 复制按钮位置（视图坐标）；选区对不上块原文时在选择结束后出现，滚动时收起。
   Offset? _copyAnchor;
   final _focus = FocusNode();
+
+  PdfTextMap? _textMap;
+  ReaderContextMenuHandle? _menu;
+
+  /// 菜单当前锚定的矩形（全局坐标），滚动时据此跟随。
+  Rect? Function()? _menuAnchor;
+
+  /// 选择结束后的异步换算以它丢弃过期结果。
+  int _menuGeneration = 0;
+  bool _disposed = false;
 
   @override
   void initState() {
@@ -96,7 +136,51 @@ class _RustPdfViewState extends State<RustPdfView> {
     _vertical.addListener(_onScroll);
     _horizontal.addListener(_onScroll);
     widget.controller.addListener(_onControllerChanged);
+    widget.reader?.addListener(_onControllerChanged);
     unawaited(_open());
+  }
+
+  @override
+  void didUpdateWidget(RustPdfView old) {
+    super.didUpdateWidget(old);
+    if (old.reader != widget.reader) {
+      old.reader?.removeListener(_onControllerChanged);
+      widget.reader?.addListener(_onControllerChanged);
+    }
+    if (!identical(old.reader?.source, widget.reader?.source)) {
+      _closeMenu();
+      _textMap = _buildTextMap(_info);
+    }
+    if (old.sideBySide != widget.sideBySide) {
+      _closeMenu();
+      // 换栏数后页面高度变化，停在原来那一页。
+      final page = math.max(0, _page);
+      _layoutWidth = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_vertical.hasClients || page >= _offsets.length - 1) {
+          return;
+        }
+        _vertical.jumpTo(
+          math.min(
+            _offsets[page] - _padding,
+            _vertical.position.maxScrollExtent,
+          ),
+        );
+        _onScroll();
+      });
+    }
+  }
+
+  PdfTextMap? _buildTextMap(DocumentInfo? info) {
+    final document = widget.reader?.source;
+    if (info == null || document == null || document.blocks.isEmpty) {
+      return null;
+    }
+    return PdfTextMap(
+      handle: info.handle,
+      document: document,
+      pages: info.pages,
+    );
   }
 
   Future<void> _open() async {
@@ -110,6 +194,7 @@ class _RustPdfViewState extends State<RustPdfView> {
       setState(() {
         _info = info;
         _selection = PdfTextSelection(info.handle);
+        _textMap = _buildTextMap(info);
       });
     } catch (e) {
       log.e('[PdfView] 打开 PDF 失败', error: e);
@@ -119,6 +204,9 @@ class _RustPdfViewState extends State<RustPdfView> {
 
   @override
   void dispose() {
+    _disposed = true;
+    _closeMenu();
+    widget.reader?.removeListener(_onControllerChanged);
     widget.controller
       ..removeListener(_onControllerChanged)
       ..detach();
@@ -135,12 +223,19 @@ class _RustPdfViewState extends State<RustPdfView> {
   }
 
   void _onControllerChanged() {
-    if (mounted) setState(() {});
+    if (mounted && !_disposed) setState(() {});
   }
 
   // ── 排版 ──
 
-  double get _pageWidth => (_viewport.width - _padding * 2) * _zoom;
+  int get _columns => widget.sideBySide ? 2 : 1;
+
+  double get _pageWidth =>
+      (_viewport.width - _padding * (_columns + 1)) * _zoom / _columns;
+
+  /// 第 [column] 栏页面左边在内容中的横坐标。
+  double _columnLeft(int column) =>
+      _padding * _zoom + column * (_pageWidth + _padding * _zoom);
 
   double _pageHeight(PageInfo page) => _pageWidth * page.height / page.width;
 
@@ -148,9 +243,14 @@ class _RustPdfViewState extends State<RustPdfView> {
   void _layout() {
     final info = _info;
     if (info == null) return;
-    if (_layoutWidth == _viewport.width && _layoutZoom == _zoom) return;
+    if (_layoutWidth == _viewport.width &&
+        _layoutZoom == _zoom &&
+        _layoutColumns == _columns) {
+      return;
+    }
     _layoutWidth = _viewport.width;
     _layoutZoom = _zoom;
+    _layoutColumns = _columns;
     final offsets = <double>[];
     var y = _padding * _zoom;
     for (final page in info.pages) {
@@ -175,15 +275,18 @@ class _RustPdfViewState extends State<RustPdfView> {
     return low;
   }
 
-  ValueNotifier<Rect?> _visibleOf(int page) =>
-      _visible.putIfAbsent(page, () => ValueNotifier(_visibleRect(page)));
+  ValueNotifier<Rect?> _visibleOf(int page, int column) => _visible.putIfAbsent(
+    page * 2 + column,
+    () => ValueNotifier(_visibleRect(page, column)),
+  );
 
-  Rect? _visibleRect(int page) {
+  Rect? _visibleRect(int page, int column) {
     final info = _info;
     if (info == null || _offsets.isEmpty || !_vertical.hasClients) return null;
+    if (page >= info.pages.length) return null;
     final top = _vertical.offset - _offsets[page];
     final left =
-        (_horizontal.hasClients ? _horizontal.offset : 0) - _padding * _zoom;
+        (_horizontal.hasClients ? _horizontal.offset : 0) - _columnLeft(column);
     final view = Rect.fromLTWH(left, top, _viewport.width, _viewport.height);
     final pageRect =
         Offset.zero & Size(_pageWidth, _pageHeight(info.pages[page]));
@@ -193,8 +296,9 @@ class _RustPdfViewState extends State<RustPdfView> {
 
   void _onScroll() {
     if (_copyAnchor != null && !_selecting) setState(() => _copyAnchor = null);
+    if (_menuAnchor?.call() case final rect?) _menu?.updateVerticalAnchor(rect);
     for (final entry in _visible.entries) {
-      entry.value.value = _visibleRect(entry.key);
+      entry.value.value = _visibleRect(entry.key ~/ 2, entry.key % 2);
     }
     final info = _info;
     if (info == null || _offsets.isEmpty || !_vertical.hasClients) return;
@@ -202,9 +306,12 @@ class _RustPdfViewState extends State<RustPdfView> {
     if (page != _page) {
       _page = page;
       widget.onPageChanged(page + 1, info.pages.length);
-      // 预读当前页与下一页的字符，第一次按下就能命中文字。
+      // 预读当前页与下一页的字符与块对齐，第一次按下就能命中文字、标注随页出现。
       for (final p in [page, page + 1]) {
-        if (p < info.pages.length) _selection?.characters(p, () {});
+        if (p < info.pages.length) {
+          _selection?.characters(p, () {});
+          unawaited(_textMap?.load(p).then((_) => _onControllerChanged()));
+        }
       }
     }
   }
@@ -238,7 +345,7 @@ class _RustPdfViewState extends State<RustPdfView> {
       curve: Curves.easeOutCubic,
     );
     if (_horizontal.hasClients && _zoom > 1) {
-      final x = _padding * _zoom + left * perPoint - _viewport.width / 2;
+      final x = _columnLeft(0) + left * perPoint - _viewport.width / 2;
       _horizontal.jumpTo(x.clamp(0, _horizontal.position.maxScrollExtent));
     }
   }
@@ -311,31 +418,75 @@ class _RustPdfViewState extends State<RustPdfView> {
 
   // ── 文字选择 ──
 
-  PdfTextPosition? _positionAt(Offset global, {double? tolerance}) {
+  /// [global] 落在左栏（原页）的哪一页、页内哪一点（PDF 点）。
+  /// 右栏译文副本上：[clamp] 时压回原页右缘（拖选越界），否则为 null。
+  ({int page, Offset point})? _pagePoint(Offset global, {bool clamp = false}) {
     final info = _info;
-    final selection = _selection;
-    if (info == null || selection == null || _offsets.isEmpty) return null;
+    if (info == null || _offsets.isEmpty || !_vertical.hasClients) return null;
     final local = _local(global);
-    final x =
+    var x =
         local.dx +
         (_horizontal.hasClients ? _horizontal.offset : 0) -
-        _padding * _zoom;
+        _columnLeft(0);
+    if (x > _pageWidth) {
+      if (!clamp) return null;
+      x = _pageWidth;
+    }
     final y = local.dy + _vertical.offset;
     final page = _pageAt(y);
     final perPoint = _pageWidth / info.pages[page].width;
-    final chars = selection.characters(page, () {
-      if (mounted) setState(() {});
-    });
+    return (
+      page: page,
+      point: Offset(x / perPoint, (y - _offsets[page]) / perPoint),
+    );
+  }
+
+  PdfTextPosition? _positionAt(
+    Offset global, {
+    double? tolerance,
+    bool clamp = false,
+  }) {
+    final selection = _selection;
+    final at = _pagePoint(global, clamp: clamp);
+    if (selection == null || at == null) return null;
+    final chars = selection.characters(at.page, _onControllerChanged);
     if (chars == null) return null;
     final index = PdfTextSelection.hitTest(
       chars,
-      Offset(x / perPoint, (y - _offsets[page]) / perPoint),
+      at.point,
       tolerance: tolerance,
     );
-    return index == null ? null : (page: page, index: index);
+    return index == null ? null : (page: at.page, index: index);
+  }
+
+  /// 页内矩形（PDF 点）的全局坐标。
+  Rect _globalRect(int page, geo.Rect r) {
+    final perPoint = _pageWidth / _info!.pages[page].width;
+    final left =
+        _columnLeft(0) - (_horizontal.hasClients ? _horizontal.offset : 0);
+    final top = _offsets[page] - _vertical.offset;
+    final box = context.findRenderObject()! as RenderBox;
+    return box.localToGlobal(
+          Offset(left + r.left * perPoint, top + r.top * perPoint),
+        ) &
+        Size((r.right - r.left) * perPoint, (r.bottom - r.top) * perPoint);
+  }
+
+  Rect? _union(Iterable<Rect> rects) =>
+      rects.isEmpty ? null : rects.reduce((a, b) => a.expandToInclude(b));
+
+  Rect? _selectionRect() {
+    final range = _selection?.range;
+    if (range == null) return null;
+    return _union([
+      for (var page = range.start.page; page <= range.end.page; page++)
+        for (final r in _selection!.rects(page)) _globalRect(page, r),
+    ]);
   }
 
   void _selectStart(Offset global) {
+    _closeMenu();
+    _menuGeneration++;
     final position = _positionAt(global, tolerance: 12);
     setState(() {
       _copyAnchor = null;
@@ -352,24 +503,184 @@ class _RustPdfViewState extends State<RustPdfView> {
 
   void _selectUpdate(Offset global) {
     if (!_selecting) return;
-    final position = _positionAt(global);
+    final position = _positionAt(global, clamp: true);
     if (position != null) setState(() => _selection!.extend(position));
   }
 
-  void _selectEnd(Offset global) {
+  Future<void> _selectEnd(Offset global) async {
     if (!_selecting) return;
-    setState(() {
-      _selecting = false;
-      _copyAnchor = _local(global);
-    });
+    final selection = _selection!;
+    final map = _textMap;
+    final reader = widget.reader;
+    setState(() => _selecting = false);
+    final generation = ++_menuGeneration;
+    final spans = map == null || reader == null
+        ? const <PdfBlockSpan>[]
+        : await map.spans(selection);
+    final text = await selection.text();
+    if (!mounted || generation != _menuGeneration || selection.isEmpty) return;
+    final anchors = [
+      for (final span in spans)
+        if (map!.block(span.blockId) case final block?)
+          if (span.end > span.start && span.end <= block.text.length)
+            reader!.anchorFor(block, span.start, span.end),
+    ];
+    if (anchors.isEmpty || text.trim().isEmpty) {
+      setState(() => _copyAnchor = _local(global));
+      return;
+    }
+    _showSelectionMenu(text, anchors);
   }
 
   void _clearSelection() {
+    _menuGeneration++;
     if (_selection?.isEmpty ?? true) return;
     setState(() {
       _selection!.clear();
       _copyAnchor = null;
     });
+  }
+
+  // ── 标注 ──
+
+  static Highlight _legacy(ReaderHighlight h) => Highlight(
+    id: h.id,
+    documentId: '',
+    text: h.text,
+    note: h.note,
+    color: h.color,
+    createdAt: h.createdAt,
+  );
+
+  void _closeMenu() {
+    final menu = _menu;
+    _menu = null;
+    _menuAnchor = null;
+    menu?.remove();
+  }
+
+  ReaderHighlight? _current(String id) =>
+      widget.reader?.highlights.where((h) => h.id == id).firstOrNull;
+
+  void _onMenuDismissed() {
+    _menu = null;
+    _menuAnchor = null;
+    if (!_disposed && mounted) _clearSelection();
+  }
+
+  /// 选区菜单：第一次高亮或写笔记时才建标注，之后的改色、笔记都落在同一条上。
+  void _showSelectionMenu(String text, List<AnchorRange> anchors) {
+    final reader = widget.reader;
+    final rect = _selectionRect();
+    if (reader == null || rect == null) return;
+    String? created;
+    ReaderHighlight? create(String color, {String? note}) {
+      final existing = created == null ? null : _current(created!);
+      if (existing != null) {
+        reader.updateHighlight(existing.copyWith(color: color, note: note));
+        return _current(existing.id);
+      }
+      final highlight = reader.addHighlight(anchors, color, note: note);
+      created = highlight?.id;
+      return highlight;
+    }
+
+    _menuAnchor = _selectionRect;
+    _menu = showReaderContextMenu(
+      context: context,
+      selectionRect: rect,
+      selectedText: text,
+      onHighlight: (color) => create(color),
+      onCopy: () => widget.onCopy(text),
+      onTranslate: () => widget.onTranslate?.call(
+        text,
+        rect,
+        (color, note) => create(color, note: note),
+      ),
+      onAskAi: (prompt) => widget.onAskAi?.call(text, anchors, prompt),
+      onCreateForNote: () {
+        final highlight = create(kDefaultHighlightColor);
+        return highlight == null ? null : _legacy(highlight);
+      },
+      onNoteChanged: (id, note) {
+        if (_current(id) case final h?) {
+          reader.updateHighlight(h.copyWith(note: note));
+        }
+      },
+      onDismiss: _onMenuDismissed,
+    );
+  }
+
+  /// 点中的标注：同一页上它的行框；后建的标注画在上层，优先命中。
+  ({ReaderHighlight highlight, int page, List<geo.Rect> rects})? _highlightAt(
+    ({int page, Offset point}) at,
+  ) {
+    final map = _textMap;
+    final reader = widget.reader;
+    if (map == null || reader == null) return null;
+    final glyphs = map.glyphs(at.page, _onControllerChanged);
+    if (glyphs == null) return null;
+    final tolerance = 4 * _info!.pages[at.page].width / _pageWidth;
+    for (final h in reader.highlights.reversed) {
+      final rects = map.highlightRects(at.page, h, glyphs);
+      if (rects.any((r) => toRect(r).inflate(tolerance).contains(at.point))) {
+        return (highlight: h, page: at.page, rects: rects);
+      }
+    }
+    return null;
+  }
+
+  void _showHighlightMenu(
+    ({ReaderHighlight highlight, int page, List<geo.Rect> rects}) hit,
+  ) {
+    final reader = widget.reader!;
+    final h = hit.highlight;
+    Rect? anchor() => _union(hit.rects.map((r) => _globalRect(hit.page, r)));
+    final rect = anchor();
+    if (rect == null) return;
+    Haptics.soft();
+    _menuAnchor = anchor;
+    _menu = showReaderContextMenu(
+      context: context,
+      selectionRect: rect,
+      selectedText: h.text,
+      existingHighlight: _legacy(h),
+      onHighlight: (color) {
+        if (_current(h.id) case final current?) {
+          reader.updateHighlight(current.copyWith(color: color));
+        }
+      },
+      onCopy: () => widget.onCopy(h.text),
+      onTranslate: () => widget.onTranslate?.call(h.text, rect, (color, note) {
+        if (_current(h.id) case final current?) {
+          reader.updateHighlight(current.copyWith(color: color, note: note));
+        }
+      }),
+      onAskAi: (prompt) => widget.onAskAi?.call(h.text, h.ranges, prompt),
+      onNoteChanged: (id, note) {
+        if (_current(id) case final current?) {
+          reader.updateHighlight(current.copyWith(note: note));
+        }
+      },
+      onDelete: () => reader.removeHighlight(h.id),
+      onDismiss: _onMenuDismissed,
+    );
+  }
+
+  /// 本页字形还没对齐完时等它算完，再按点击那一刻的位置命中。
+  Future<void> _onTap(Offset global) async {
+    if (_menu != null || !(_selection?.isEmpty ?? true)) {
+      _closeMenu();
+      _clearSelection();
+      return;
+    }
+    final generation = ++_menuGeneration;
+    final at = _pagePoint(global);
+    final map = _textMap;
+    if (at == null || map == null) return;
+    await map.load(at.page);
+    if (!mounted || generation != _menuGeneration) return;
+    if (_highlightAt(at) case final hit?) _showHighlightMenu(hit);
   }
 
   Future<void> _copy() async {
@@ -419,6 +730,26 @@ class _RustPdfViewState extends State<RustPdfView> {
   List<({List<geo.Rect> rects, Color color})> _overlays(int page) {
     final controller = widget.controller;
     final overlays = <({List<geo.Rect> rects, Color color})>[];
+    final map = _textMap;
+    final reader = widget.reader;
+    if (map != null &&
+        reader != null &&
+        reader.highlights.isNotEmpty &&
+        map.hasBlocks(page)) {
+      final glyphs = map.glyphs(page, _onControllerChanged);
+      if (glyphs != null) {
+        for (final h in reader.highlights) {
+          final rects = map.highlightRects(page, h, glyphs);
+          if (rects.isEmpty) continue;
+          overlays.add((
+            rects: rects,
+            color: Color(
+              int.parse(h.color, radix: 16) | 0xFF000000,
+            ).withAlpha(77),
+          ));
+        }
+      }
+    }
     for (var i = 0; i < controller.matches.length; i++) {
       final match = controller.matches[i];
       if (match.page != page) continue;
@@ -481,7 +812,7 @@ class _RustPdfViewState extends State<RustPdfView> {
                       onPanUpdate: (d) => _selectUpdate(d.globalPosition),
                       onPanEnd: (d) => _selectEnd(d.globalPosition),
                       child: GestureDetector(
-                        onTap: _clearSelection,
+                        onTapUp: (d) => _onTap(d.globalPosition),
                         onLongPressStart: (d) => _selectStart(d.globalPosition),
                         onLongPressMoveUpdate: (d) =>
                             _selectUpdate(d.globalPosition),
@@ -503,24 +834,44 @@ class _RustPdfViewState extends State<RustPdfView> {
   Widget _pageItem(DocumentInfo info, int index) {
     final page = info.pages[index];
     final size = Size(_pageWidth, _pageHeight(page));
-    final view = PdfPageView(
-      key: ValueKey(index),
+    final original = PdfPageView(
+      key: ValueKey('page:$index'),
       handle: info.handle,
       page: page,
       size: size,
-      visible: _visibleOf(index),
+      visible: _visibleOf(index, 0),
       overlays: _overlays(index),
     );
     final layer = widget.pageLayer?.call(index, page);
-    if (layer == null) return view;
-    return SizedBox.fromSize(
-      size: size,
-      child: Stack(
-        children: [
-          view,
-          Positioned.fill(child: IgnorePointer(child: layer)),
-        ],
-      ),
+    Widget layered(Widget view) => layer == null
+        ? view
+        : SizedBox.fromSize(
+            size: size,
+            child: Stack(
+              children: [
+                view,
+                Positioned.fill(child: IgnorePointer(child: layer)),
+              ],
+            ),
+          );
+    if (!widget.sideBySide) return layered(original);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        original,
+        SizedBox(width: _padding * _zoom),
+        layered(
+          PdfPageView(
+            key: ValueKey('translated:$index'),
+            handle: info.handle,
+            page: page,
+            size: size,
+            visible: _visibleOf(index, 1),
+            overlays: const [],
+          ),
+        ),
+      ],
     );
   }
 

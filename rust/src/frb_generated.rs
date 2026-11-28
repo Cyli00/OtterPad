@@ -41,7 +41,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -250705159;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1278659157;
 
 // Section: executor
 
@@ -49,6 +49,72 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__Backend_align_pdf_page_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Backend_align_pdf_page",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Backend>,
+            >>::sse_decode(&mut deserializer);
+            let api_handle = <u64>::sse_decode(&mut deserializer);
+            let api_page = <u32>::sse_decode(&mut deserializer);
+            let api_blocks = <Vec<crate::api::pdf::PdfTextBlock>>::sse_decode(&mut deserializer);
+            let api_task_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::error::OtterError>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::Backend::align_pdf_page(
+                            &*api_that_guard,
+                            api_handle,
+                            api_page,
+                            api_blocks,
+                            api_task_id,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__Backend_ask_document_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -5377,6 +5443,49 @@ fn wire__crate__api__cancel_task_impl(
         },
     )
 }
+fn wire__crate__api__document__export_tables_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "export_tables",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_tables = <Vec<crate::document::table::Table>>::sse_decode(&mut deserializer);
+            let api_caption = <Option<String>>::sse_decode(&mut deserializer);
+            let api_format = <crate::document::table::TableFormat>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::error::OtterError>(
+                    (move || async move {
+                        let output_ok = crate::api::document::export_tables(
+                            api_tables,
+                            api_caption,
+                            api_format,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__pdf__hit_test_pdf_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -7468,6 +7577,30 @@ impl SseDecode for Vec<crate::sync::zotero::mapper::PdfAttachment> {
     }
 }
 
+impl SseDecode for Vec<crate::api::pdf::PdfBlockGlyph> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::pdf::PdfBlockGlyph>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::pdf::PdfBlockGlyphs> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::pdf::PdfBlockGlyphs>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::pdf::PdfChar> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7475,6 +7608,18 @@ impl SseDecode for Vec<crate::pdf::PdfChar> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::pdf::PdfChar>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::pdf::PdfTextBlock> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::pdf::PdfTextBlock>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -7653,6 +7798,18 @@ impl SseDecode for Vec<crate::maintenance::StorageUsage> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::maintenance::StorageUsage>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::document::table::Table> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::document::table::Table>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -8298,6 +8455,17 @@ impl SseDecode for Option<usize> {
     }
 }
 
+impl SseDecode for Option<Vec<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<String>>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::error::OtterError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8390,6 +8558,34 @@ impl SseDecode for crate::sync::zotero::mapper::PdfAttachment {
     }
 }
 
+impl SseDecode for crate::api::pdf::PdfBlockGlyph {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sourceStart = <u32>::sse_decode(deserializer);
+        let mut var_sourceEnd = <u32>::sse_decode(deserializer);
+        let mut var_index = <u32>::sse_decode(deserializer);
+        let mut var_bounds = <crate::pdf::geometry::Rect>::sse_decode(deserializer);
+        return crate::api::pdf::PdfBlockGlyph {
+            source_start: var_sourceStart,
+            source_end: var_sourceEnd,
+            index: var_index,
+            bounds: var_bounds,
+        };
+    }
+}
+
+impl SseDecode for crate::api::pdf::PdfBlockGlyphs {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_blockId = <String>::sse_decode(deserializer);
+        let mut var_glyphs = <Vec<crate::api::pdf::PdfBlockGlyph>>::sse_decode(deserializer);
+        return crate::api::pdf::PdfBlockGlyphs {
+            block_id: var_blockId,
+            glyphs: var_glyphs,
+        };
+    }
+}
+
 impl SseDecode for crate::pdf::PdfChar {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8452,6 +8648,20 @@ impl SseDecode for crate::library::fetch::PdfSource {
             4 => crate::library::fetch::PdfSource::EuropePmc,
             5 => crate::library::fetch::PdfSource::Direct,
             _ => unreachable!("Invalid variant for PdfSource: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::pdf::PdfTextBlock {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_text = <String>::sse_decode(deserializer);
+        let mut var_regions = <Vec<crate::pdf::geometry::LayoutRegion>>::sse_decode(deserializer);
+        return crate::api::pdf::PdfTextBlock {
+            id: var_id,
+            text: var_text,
+            regions: var_regions,
         };
     }
 }
@@ -8607,6 +8817,7 @@ impl SseDecode for crate::api::document::ReaderFigure {
             <Vec<crate::api::document::ReaderFigureBlock>>::sse_decode(deserializer);
         let mut var_crossPage = <bool>::sse_decode(deserializer);
         let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_tables = <Vec<crate::document::table::Table>>::sse_decode(deserializer);
         return crate::api::document::ReaderFigure {
             id: var_id,
             page_index: var_pageIndex,
@@ -8616,6 +8827,7 @@ impl SseDecode for crate::api::document::ReaderFigure {
             blocks: var_blocks,
             cross_page: var_crossPage,
             kind: var_kind,
+            tables: var_tables,
         };
     }
 }
@@ -9087,6 +9299,19 @@ impl SseDecode for crate::document::table::TableCell {
     }
 }
 
+impl SseDecode for crate::document::table::TableFormat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::document::table::TableFormat::Tsv,
+            1 => crate::document::table::TableFormat::Markdown,
+            2 => crate::document::table::TableFormat::Html,
+            _ => unreachable!("Invalid variant for TableFormat: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::document::structure::TextRegion {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9166,12 +9391,14 @@ impl SseDecode for crate::api::translate::TranslateDocument {
         let mut var_config = <crate::translate::TranslationConfig>::sse_decode(deserializer);
         let mut var_ignoredSections = <Vec<String>>::sse_decode(deserializer);
         let mut var_useCache = <bool>::sse_decode(deserializer);
+        let mut var_blocks = <Option<Vec<String>>>::sse_decode(deserializer);
         return crate::api::translate::TranslateDocument {
             document_id: var_documentId,
             model: var_model,
             config: var_config,
             ignored_sections: var_ignoredSections,
             use_cache: var_useCache,
+            blocks: var_blocks,
         };
     }
 }
@@ -9512,120 +9739,122 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__Backend_ask_document_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__Backend_attach_pdf_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__Backend_backup_status_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__Backend_backup_to_remote_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__Backend_cancel_tasks_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__Backend_check_backup_remote_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__Backend_check_for_update_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__Backend_check_update_after_startup_impl(
+        1 => wire__crate__api__Backend_align_pdf_page_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__Backend_ask_document_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__Backend_attach_pdf_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__Backend_backup_status_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__Backend_backup_to_remote_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__Backend_cancel_tasks_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__Backend_check_backup_remote_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__Backend_check_for_update_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__Backend_check_update_after_startup_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => wire__crate__api__Backend_clear_credentials_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__Backend_clear_history_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__Backend_clear_logs_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__Backend_clear_storage_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__Backend_clear_translations_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__Backend_close_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__Backend_close_pdf_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__Backend_commit_restore_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__Backend_conversation_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__Backend_conversations_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__Backend_create_anchor_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__Backend_create_backup_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__Backend_create_conversation_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__Backend_credentials_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__Backend_delete_conversation_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__Backend_delete_document_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__Backend_delete_favorite_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__Backend_delete_note_impl(port, ptr, rust_vec_len, data_len),
-        27 => {
+        10 => wire__crate__api__Backend_clear_credentials_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__Backend_clear_history_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__Backend_clear_logs_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__Backend_clear_storage_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__Backend_clear_translations_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__Backend_close_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__Backend_close_pdf_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__Backend_commit_restore_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__Backend_conversation_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__Backend_conversations_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__Backend_create_anchor_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__Backend_create_backup_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__Backend_create_conversation_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__Backend_credentials_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__Backend_delete_conversation_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__Backend_delete_document_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__Backend_delete_favorite_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__Backend_delete_note_impl(port, ptr, rust_vec_len, data_len),
+        28 => {
             wire__crate__api__Backend_delete_remote_backup_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__Backend_delete_setting_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__Backend_discard_restore_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__Backend_document_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__Backend_documents_impl(port, ptr, rust_vec_len, data_len),
-        32 => {
+        29 => wire__crate__api__Backend_delete_setting_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__Backend_discard_restore_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__Backend_document_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__Backend_documents_impl(port, ptr, rust_vec_len, data_len),
+        33 => {
             wire__crate__api__Backend_download_document_pdf_impl(port, ptr, rust_vec_len, data_len)
         }
-        33 => wire__crate__api__Backend_download_update_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__Backend_extract_document_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__Backend_extract_documents_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__Backend_extraction_usage_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__Backend_favorite_document_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__Backend_favorites_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__Backend_fetch_local_zotero_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__Backend_generate_image_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__Backend_generate_summary_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__Backend_generate_text_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__Backend_history_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__Backend_import_identifier_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__Backend_import_local_pdf_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__Backend_import_local_zotero_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__Backend_import_pdf_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__Backend_inject_credentials_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__Backend_log_files_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__Backend_models_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__Backend_notes_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__Backend_open_pdf_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__Backend_pdf_characters_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__Backend_prepare_restore_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__Backend_probe_url_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__Backend_prompt_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__Backend_put_document_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__Backend_put_favorite_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__Backend_put_note_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__Backend_put_setting_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__Backend_reader_document_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__Backend_record_history_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__Backend_refresh_model_capabilities_impl(
+        34 => wire__crate__api__Backend_download_update_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__Backend_extract_document_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__Backend_extract_documents_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__Backend_extraction_usage_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__Backend_favorite_document_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__Backend_favorites_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__Backend_fetch_local_zotero_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__Backend_generate_image_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__Backend_generate_summary_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__Backend_generate_text_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__Backend_history_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__Backend_import_identifier_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__Backend_import_local_pdf_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__Backend_import_local_zotero_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__Backend_import_pdf_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__Backend_inject_credentials_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__Backend_log_files_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__Backend_models_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__Backend_notes_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__Backend_open_pdf_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__Backend_pdf_characters_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__Backend_prepare_restore_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__Backend_probe_url_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__Backend_prompt_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__Backend_put_document_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__Backend_put_favorite_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__Backend_put_note_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__Backend_put_setting_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__Backend_reader_document_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__Backend_record_history_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__Backend_refresh_model_capabilities_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        64 => wire__crate__api__Backend_remote_backups_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__Backend_render_pdf_tile_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__Backend_repair_metadata_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__Backend_resolve_anchor_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__Backend_resolve_identifier_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__Backend_save_conversation_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__Backend_search_library_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__Backend_search_metadata_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__Backend_search_pdf_page_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__Backend_set_prompt_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__Backend_setting_impl(port, ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__Backend_settings_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__Backend_storage_report_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__Backend_summary_prompt_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__Backend_sync_zotero_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__Backend_transfer_backup_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__Backend_translate_document_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__Backend_translate_selection_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__Backend_translations_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__Backend_watch_auto_backup_impl(port, ptr, rust_vec_len, data_len),
-        84 => {
+        65 => wire__crate__api__Backend_remote_backups_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__Backend_render_pdf_tile_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__Backend_repair_metadata_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__Backend_resolve_anchor_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__Backend_resolve_identifier_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__Backend_save_conversation_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__Backend_search_library_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__Backend_search_metadata_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__Backend_search_pdf_page_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__Backend_set_prompt_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__Backend_setting_impl(port, ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__Backend_settings_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__Backend_storage_report_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__Backend_summary_prompt_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__Backend_sync_zotero_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__Backend_transfer_backup_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__Backend_translate_document_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__Backend_translate_selection_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__Backend_translations_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__Backend_watch_auto_backup_impl(port, ptr, rust_vec_len, data_len),
+        85 => {
             wire__crate__api__Backend_zotero_imported_count_impl(port, ptr, rust_vec_len, data_len)
         }
-        86 => wire__crate__api__pdf__align_pdf_text_impl(port, ptr, rust_vec_len, data_len),
-        88 => wire__crate__api__pdf__hit_test_pdf_impl(port, ptr, rust_vec_len, data_len),
-        89 => wire__crate__api__initialize_impl(port, ptr, rust_vec_len, data_len),
-        90 => wire__crate__api__pdf__layout_pdf_translation_impl(port, ptr, rust_vec_len, data_len),
-        91 => wire__crate__api__pdf__layout_shaped_pdf_translation_impl(
+        87 => wire__crate__api__pdf__align_pdf_text_impl(port, ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__document__export_tables_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__pdf__hit_test_pdf_impl(port, ptr, rust_vec_len, data_len),
+        91 => wire__crate__api__initialize_impl(port, ptr, rust_vec_len, data_len),
+        92 => wire__crate__api__pdf__layout_pdf_translation_impl(port, ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__pdf__layout_shaped_pdf_translation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => {
+        95 => {
             wire__crate__api__pdf__pdf_selection_rectangles_impl(port, ptr, rust_vec_len, data_len)
         }
-        94 => wire__crate__api__pdf__search_pdf_text_impl(port, ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__pdf__search_pdf_text_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -9638,14 +9867,14 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        85 => wire__crate__api__zotero__LocalZoteroSnapshot_has_server_id_impl(
+        86 => wire__crate__api__zotero__LocalZoteroSnapshot_has_server_id_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        87 => wire__crate__api__cancel_task_impl(ptr, rust_vec_len, data_len),
-        92 => wire__crate__api__metadata__metadata_needs_repair_impl(ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__document__translated_block_impl(ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__cancel_task_impl(ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__metadata__metadata_needs_repair_impl(ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__document__translated_block_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -11530,6 +11759,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::sync::zotero::mapper::PdfAttachmen
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pdf::PdfBlockGlyph {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source_start.into_into_dart().into_dart(),
+            self.source_end.into_into_dart().into_dart(),
+            self.index.into_into_dart().into_dart(),
+            self.bounds.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::pdf::PdfBlockGlyph
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pdf::PdfBlockGlyph>
+    for crate::api::pdf::PdfBlockGlyph
+{
+    fn into_into_dart(self) -> crate::api::pdf::PdfBlockGlyph {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pdf::PdfBlockGlyphs {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.block_id.into_into_dart().into_dart(),
+            self.glyphs.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::pdf::PdfBlockGlyphs
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pdf::PdfBlockGlyphs>
+    for crate::api::pdf::PdfBlockGlyphs
+{
+    fn into_into_dart(self) -> crate::api::pdf::PdfBlockGlyphs {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::pdf::PdfChar {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -11616,6 +11889,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::library::fetch::PdfSource>
     for crate::library::fetch::PdfSource
 {
     fn into_into_dart(self) -> crate::library::fetch::PdfSource {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pdf::PdfTextBlock {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+            self.regions.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::pdf::PdfTextBlock {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pdf::PdfTextBlock>
+    for crate::api::pdf::PdfTextBlock
+{
+    fn into_into_dart(self) -> crate::api::pdf::PdfTextBlock {
         self
     }
 }
@@ -11785,6 +12077,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::document::ReaderFigure {
             self.blocks.into_into_dart().into_dart(),
             self.cross_page.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
+            self.tables.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -12426,6 +12719,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::document::table::TableCell>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::document::table::TableFormat {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Tsv => 0.into_dart(),
+            Self::Markdown => 1.into_dart(),
+            Self::Html => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::document::table::TableFormat
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::document::table::TableFormat>
+    for crate::document::table::TableFormat
+{
+    fn into_into_dart(self) -> crate::document::table::TableFormat {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::document::structure::TextRegion {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -12546,6 +12861,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::translate::TranslateDocument 
             self.config.into_into_dart().into_dart(),
             self.ignored_sections.into_into_dart().into_dart(),
             self.use_cache.into_into_dart().into_dart(),
+            self.blocks.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14294,12 +14610,42 @@ impl SseEncode for Vec<crate::sync::zotero::mapper::PdfAttachment> {
     }
 }
 
+impl SseEncode for Vec<crate::api::pdf::PdfBlockGlyph> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::pdf::PdfBlockGlyph>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::pdf::PdfBlockGlyphs> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::pdf::PdfBlockGlyphs>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::pdf::PdfChar> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::pdf::PdfChar>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::pdf::PdfTextBlock> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::pdf::PdfTextBlock>::sse_encode(item, serializer);
         }
     }
 }
@@ -14440,6 +14786,16 @@ impl SseEncode for Vec<crate::maintenance::StorageUsage> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::maintenance::StorageUsage>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::document::table::Table> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::document::table::Table>::sse_encode(item, serializer);
         }
     }
 }
@@ -14946,6 +15302,16 @@ impl SseEncode for Option<usize> {
     }
 }
 
+impl SseEncode for Option<Vec<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<String>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::error::OtterError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15002,6 +15368,24 @@ impl SseEncode for crate::sync::zotero::mapper::PdfAttachment {
     }
 }
 
+impl SseEncode for crate::api::pdf::PdfBlockGlyph {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.source_start, serializer);
+        <u32>::sse_encode(self.source_end, serializer);
+        <u32>::sse_encode(self.index, serializer);
+        <crate::pdf::geometry::Rect>::sse_encode(self.bounds, serializer);
+    }
+}
+
+impl SseEncode for crate::api::pdf::PdfBlockGlyphs {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.block_id, serializer);
+        <Vec<crate::api::pdf::PdfBlockGlyph>>::sse_encode(self.glyphs, serializer);
+    }
+}
+
 impl SseEncode for crate::pdf::PdfChar {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15050,6 +15434,15 @@ impl SseEncode for crate::library::fetch::PdfSource {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::pdf::PdfTextBlock {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.text, serializer);
+        <Vec<crate::pdf::geometry::LayoutRegion>>::sse_encode(self.regions, serializer);
     }
 }
 
@@ -15166,6 +15559,7 @@ impl SseEncode for crate::api::document::ReaderFigure {
         <Vec<crate::api::document::ReaderFigureBlock>>::sse_encode(self.blocks, serializer);
         <bool>::sse_encode(self.cross_page, serializer);
         <String>::sse_encode(self.kind, serializer);
+        <Vec<crate::document::table::Table>>::sse_encode(self.tables, serializer);
     }
 }
 
@@ -15535,6 +15929,23 @@ impl SseEncode for crate::document::table::TableCell {
     }
 }
 
+impl SseEncode for crate::document::table::TableFormat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::document::table::TableFormat::Tsv => 0,
+                crate::document::table::TableFormat::Markdown => 1,
+                crate::document::table::TableFormat::Html => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::document::structure::TextRegion {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15606,6 +16017,7 @@ impl SseEncode for crate::api::translate::TranslateDocument {
         <crate::translate::TranslationConfig>::sse_encode(self.config, serializer);
         <Vec<String>>::sse_encode(self.ignored_sections, serializer);
         <bool>::sse_encode(self.use_cache, serializer);
+        <Option<Vec<String>>>::sse_encode(self.blocks, serializer);
     }
 }
 

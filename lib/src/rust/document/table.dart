@@ -47,3 +47,5 @@ class TableCell {
           colSpan == other.colSpan &&
           header == other.header;
 }
+
+enum TableFormat { tsv, markdown, html }

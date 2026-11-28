@@ -291,6 +291,28 @@ fn block_units_follow_the_reader_blocks_and_skip_ignored_back_matter() {
     }
 }
 
+#[test]
+fn selected_blocks_translate_even_inside_ignored_sections_and_skip_untranslatable_ones() {
+    let markdown = "Body.\n\n## References\n\nOne citation.\n\n$$E=mc^2$$";
+    let model = otter_core::document::DocumentModel::from_markdown(markdown);
+    let id = |text: &str| {
+        model
+            .blocks
+            .iter()
+            .find(|b| b.markdown.trim() == text)
+            .unwrap()
+            .id
+            .clone()
+    };
+    let units = paragraph::selected_blocks(
+        &model,
+        &[id("$$E=mc^2$$"), id("One citation."), "missing".into()],
+    );
+    assert_eq!(units.len(), 1);
+    assert_eq!(units[0].source, "One citation.");
+    assert_eq!(units[0].hash, revision("One citation."));
+}
+
 #[tokio::test]
 async fn document_translation_backs_off_when_provider_limits_concurrency() {
     use std::sync::{
