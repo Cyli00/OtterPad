@@ -450,5 +450,7 @@ fn known_setting(key: &str) -> bool {
 }
 
 mod assets;
+mod reclaim;
 pub use assets::legacy_hash;
 use assets::*;
+pub use reclaim::{ReclaimReport, reclaim_copies};

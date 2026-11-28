@@ -168,6 +168,9 @@ impl Runtime {
                             let _=logger.record(&storage,"migration",LogLevel::Error,Some(error.code));
                         }
                     }
+                } else if complete && let Err(error)=migrate::reclaim_copies(&storage,&config.root,&token) {
+                    // Freeing duplicate 0.1.x copies is retried on the next start.
+                    let _=logger.record(&storage,"migration_reclaim",LogLevel::Error,Some(error.code));
                 }
                 let _=logger.record(&storage,"startup",LogLevel::Info,None);
                 if storage.setting("general_cache_auto_cleanup")?.and_then(|v|v.as_bool()).unwrap_or(false)

@@ -263,3 +263,76 @@ fn rewriting_a_migrated_asset_never_writes_through_into_legacy_data() {
         b"{\"user\":\"a saved conversation\"}"
     );
 }
+
+#[test]
+fn reclaim_keeps_linked_legacy_files_and_frees_copied_ones_once() {
+    let root = tempdir().unwrap();
+    drop(legacy(root.path()));
+    let mut storage = Storage::open(root.path()).unwrap();
+    let token = CancellationToken::new();
+    assert_eq!(
+        migrate::reclaim_copies(&storage, root.path(), &token).unwrap(),
+        None,
+        "nothing is reclaimed before the migration completes"
+    );
+    assert!(
+        migrate::run(&mut storage, root.path(), &token, |_| {})
+            .unwrap()
+            .complete
+    );
+    let (old, new) = (
+        root.path().join("library"),
+        storage.directory().join("library"),
+    );
+    // Document "b" stands for a v0.2.0 migration, which copied every asset.
+    for name in [
+        "source.pdf",
+        "chats/session.json",
+        "summary/summary.png",
+        "figures/asset.png",
+        "mineru.exports.zip",
+        "extract.json",
+        "extract.raw.md",
+    ] {
+        let target = new.join("b").join(name);
+        fs::remove_file(&target).unwrap();
+        fs::copy(old.join("b").join(name), &target).unwrap();
+    }
+    // v2 rewrote this copy since; its size no longer matches, so 0.1.x keeps its own.
+    fs::write(new.join("b/extract.raw.md"), "rewritten in v2, longer").unwrap();
+    // A file only 0.1.x has, and one whose v2 document was deleted, both stay.
+    fs::write(old.join("b/figures/only-legacy.png"), b"legacy").unwrap();
+    fs::create_dir_all(old.join("gone")).unwrap();
+    fs::write(old.join("gone/source.pdf"), b"pdf").unwrap();
+
+    let report = migrate::reclaim_copies(&storage, root.path(), &token)
+        .unwrap()
+        .unwrap();
+    assert_eq!(report.removed_files, 6);
+    assert_eq!(report.linked_files, 7);
+    for name in [
+        "source.pdf",
+        "chats",
+        "summary",
+        "mineru.exports.zip",
+        "extract.json",
+    ] {
+        assert!(!old.join("b").join(name).exists(), "{name} was a copy");
+        assert!(old.join("a").join(name).exists(), "{name} is linked");
+    }
+    assert!(old.join("b/extract.raw.md").exists());
+    assert!(old.join("b/figures/only-legacy.png").exists());
+    assert!(!old.join("b/figures/asset.png").exists());
+    assert!(old.join("gone/source.pdf").exists());
+    assert!(old.join("b/translations.json").exists());
+    assert_eq!(
+        fs::read(new.join("b/source.pdf")).unwrap(),
+        b"legacy PDF bytes preserved unchanged"
+    );
+    assert!(root.path().join("db/otter.db").exists());
+    assert_eq!(
+        migrate::reclaim_copies(&storage, root.path(), &token).unwrap(),
+        None,
+        "runs once"
+    );
+}

@@ -27,20 +27,23 @@ pub(super) fn place_document(
                 "legacy asset symlink",
             ));
         }
-        if ty.is_dir() && ["figures", "chats", "summary"].contains(&name.as_str()) {
+        if ty.is_dir() && retained_directory(&name) {
             place_tree(&entry.path(), &target.join(&name), token)?;
-        } else if ty.is_file()
-            && (name == "source.pdf"
-                || name == "mineru.exports.zip"
-                || name == "extract.json"
-                || (name.starts_with("extract.")
-                    && (name.ends_with(".json") || name.ends_with(".raw.md")))
-                || name == "extract.raw.md")
-        {
+        } else if ty.is_file() && retained_file(&name) {
             place_file(&entry.path(), &target.join(name))?;
         }
     }
     files::sync_directory(target)
+}
+/// Subtrees of `library/<id>/` that v2 takes over whole.
+pub(super) fn retained_directory(name: &str) -> bool {
+    ["figures", "chats", "summary"].contains(&name)
+}
+/// Top-level files of `library/<id>/` that v2 takes over unchanged.
+pub(super) fn retained_file(name: &str) -> bool {
+    name == "source.pdf"
+        || name == "mineru.exports.zip"
+        || (name.starts_with("extract.") && (name.ends_with(".json") || name.ends_with(".raw.md")))
 }
 fn place_tree(source: &Path, target: &Path, token: &CancellationToken) -> Result<()> {
     fs::create_dir_all(target)?;

@@ -1572,6 +1572,7 @@ dependencies = [
  "roxmltree",
  "rusqlite",
  "rustybuzz",
+ "same-file",
  "scraper",
  "self_cell",
  "serde",
