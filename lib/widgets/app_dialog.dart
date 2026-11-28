@@ -49,13 +49,28 @@ Future<T?> showAppDialog<T>({
       );
     },
     pageBuilder: (context, animation, secondaryAnimation) {
-      return Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.lgAll,
-            boxShadow: AppShadows.dialog,
+      // 键盘弹出时把弹窗推到键盘上方。自绘内容的弹窗不会自己避让键盘；
+      // 去掉子树里的 viewInsets，AlertDialog 也就不会再让一次。
+      return AnimatedPadding(
+        duration: kAnimFast,
+        curve: kAnimCurve,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: Builder(
+            builder: (context) => Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: AppRadius.lgAll,
+                  boxShadow: AppShadows.dialog,
+                ),
+                child: builder(context),
+              ),
+            ),
           ),
-          child: builder(context),
         ),
       );
     },

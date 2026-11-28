@@ -34,6 +34,7 @@ class ShelfPage extends ConsumerWidget {
       context,
       initialEmoji: fav.emoji,
       initialName: fav.name,
+      documentCount: fav.documentIds.length,
     );
     if (result != null) {
       await ref
