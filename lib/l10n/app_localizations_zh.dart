@@ -1927,9 +1927,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadPdf => '下载 PDF';
 
   @override
-  String viewLibraryTotal(int count) {
-    return '查看文库 · 共 $count 篇';
-  }
+  String get viewLibrary => '查看文库';
 
   @override
   String addedDocumentsToFavorite(int count) {
@@ -5721,9 +5719,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get downloadPdf => '下載 PDF';
 
   @override
-  String viewLibraryTotal(int count) {
-    return '檢視文庫 · 共 $count 篇';
-  }
+  String get viewLibrary => '檢視文庫';
 
   @override
   String addedDocumentsToFavorite(int count) {

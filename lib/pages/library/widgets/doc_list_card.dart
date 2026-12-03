@@ -178,13 +178,6 @@ class DocListCard extends ConsumerWidget {
                             Text(
                               doc.title,
                               style: theme.textTheme.titleMedium?.copyWith(
-                                fontFamily: AppType.displayFamily(
-                                  theme.platform,
-                                ),
-                                fontFamilyFallback: AppType.displayFallbacks(
-                                  theme.platform,
-                                ),
-                                fontWeight: FontWeight.w500,
                                 fontSize: 17,
                                 color: colorScheme.onSurface,
                                 height: 1.28,
@@ -210,7 +203,6 @@ class DocListCard extends ConsumerWidget {
                                 doc.journal!,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
-                                  fontStyle: FontStyle.italic,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -268,11 +260,6 @@ class DocListCard extends ConsumerWidget {
                         child: Text(
                           comment!,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            fontFamily: AppType.displayFamily(theme.platform),
-                            fontFamilyFallback: AppType.displayFallbacks(
-                              theme.platform,
-                            ),
-                            fontStyle: FontStyle.italic,
                             color: colorScheme.onSurfaceVariant,
                             height: 1.5,
                           ),

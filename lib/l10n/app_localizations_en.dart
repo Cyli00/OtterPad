@@ -1984,9 +1984,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadPdf => 'Download PDF';
 
   @override
-  String viewLibraryTotal(int count) {
-    return 'Library · $count items';
-  }
+  String get viewLibrary => 'View library';
 
   @override
   String addedDocumentsToFavorite(int count) {

@@ -16,7 +16,7 @@ class BookshelfGrid extends ConsumerWidget {
 
   const BookshelfGrid({super.key, this.onStartSetup});
 
-  /// 文字块固定高度：上边距 12 + 衬线标题 2 行（15 × 1.28）+ 4 + 期刊 · 年份
+  /// 文字块固定高度：上边距 12 + 标题 2 行（15 × 1.28）+ 4 + 期刊 · 年份
   /// 1 行，约 71px，留少量余量防字体渲染舍入触发 overflow。
   static const double _kTextBlockHeight = 80.0;
 

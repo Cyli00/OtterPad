@@ -3633,11 +3633,11 @@ abstract class AppLocalizations {
   /// **'Download PDF'**
   String get downloadPdf;
 
-  /// No description provided for @viewLibraryTotal.
+  /// No description provided for @viewLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Library · {count} items'**
-  String viewLibraryTotal(int count);
+  /// **'View library'**
+  String get viewLibrary;
 
   /// No description provided for @addedDocumentsToFavorite.
   ///

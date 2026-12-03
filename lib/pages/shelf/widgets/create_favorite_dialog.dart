@@ -40,22 +40,23 @@ const List<String> _emojis = [
   '\u{1F4AC}', '\u{1F4AD}',
 ];
 
-/// 创建收藏夹对话框
+/// 创建或编辑收藏夹的对话框。
 ///
-/// 返回一个 Map，包含 'emoji' 和 'name' 字段；
-/// 用户取消则返回 null。
+/// 返回一个 Map，包含 'emoji' 和 'name' 字段；用户取消则返回 null。
+/// [documentCount] 只用于预览，让预览与收藏夹卡片上的样子一致。
 Future<Map<String, String>?> showCreateFavoriteDialog(
   BuildContext context, {
   String? initialEmoji,
   String? initialName,
+  int documentCount = 0,
 }) {
-  final isEditing = initialName != null;
   return showAppDialog<Map<String, String>>(
     context: context,
     barrierLabel: context.l10n.close,
     builder: (_) => _CreateFavoriteContent(
       initialEmoji: initialEmoji,
-      initialName: isEditing ? initialName : null,
+      initialName: initialName,
+      documentCount: documentCount,
     ),
   );
 }
@@ -63,8 +64,13 @@ Future<Map<String, String>?> showCreateFavoriteDialog(
 class _CreateFavoriteContent extends StatefulWidget {
   final String? initialEmoji;
   final String? initialName;
+  final int documentCount;
 
-  const _CreateFavoriteContent({this.initialEmoji, this.initialName});
+  const _CreateFavoriteContent({
+    this.initialEmoji,
+    this.initialName,
+    required this.documentCount,
+  });
 
   @override
   State<_CreateFavoriteContent> createState() => _CreateFavoriteContentState();
@@ -100,40 +106,137 @@ class _CreateFavoriteContentState extends State<_CreateFavoriteContent> {
     Navigator.of(context).pop({'emoji': _selectedEmoji, 'name': name});
   }
 
+  void _select(String emoji) => setState(() => _selectedEmoji = emoji);
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final dialogWidth = (screenWidth * 0.85).clamp(320.0, 480.0);
+    final size = MediaQuery.sizeOf(context);
+    // 窄屏单列：预览、名称、图标自上而下，全部占满宽度；
+    // 宽屏两列：左边图标，右边预览与名称。
+    final compact = size.width < 600;
+    final width = compact
+        ? size.width - AppSpace.x4 * 2
+        : (size.width * 0.85).clamp(320.0, 480.0);
 
+    final nameField = TextField(
+      controller: _nameController,
+      focusNode: _focusNode,
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => _onConfirm(),
+      maxLength: 20,
+      decoration: InputDecoration(
+        hintText: context.l10n.enterFavoriteName,
+        counterText: '',
+      ),
+    );
+    final preview = _FavoritePreview(
+      emoji: _selectedEmoji,
+      name: _nameController.text.trim(),
+      documentCount: widget.documentCount,
+    );
+    final grid = _EmojiGrid(selected: _selectedEmoji, onSelect: _select);
+
+    final body = compact
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              preview,
+              const SizedBox(height: AppSpace.x5),
+              _Label(context.l10n.favoriteName),
+              nameField,
+              const SizedBox(height: AppSpace.x5),
+              _Label(context.l10n.selectIcon),
+              Flexible(child: grid),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 188,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Label(context.l10n.selectIcon),
+                    Flexible(child: grid),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.x5),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Label(context.l10n.favoriteName),
+                    nameField,
+                    const SizedBox(height: AppSpace.x4),
+                    preview,
+                  ],
+                ),
+              ),
+            ],
+          );
+
+    // 可用高度跟着键盘走：showAppDialog 已把键盘高度让出来
+    return LayoutBuilder(
+      builder: (context, constraints) => _frame(
+        context,
+        width: width,
+        maxHeight: compact
+            ? constraints.maxHeight -
+                  MediaQuery.paddingOf(context).vertical -
+                  AppSpace.x4 * 2
+            : 440.0,
+        compact: compact,
+        body: body,
+      ),
+    );
+  }
+
+  Widget _frame(
+    BuildContext context, {
+    required double width,
+    required double maxHeight,
+    required bool compact,
+    required Widget body,
+  }) {
+    final cs = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: dialogWidth,
-        constraints: const BoxConstraints(maxHeight: 420),
+        width: width,
+        constraints: BoxConstraints(maxHeight: maxHeight),
         decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLowest,
+          color: cs.surfaceContainerLowest,
           borderRadius: AppRadius.lgAll,
-          border: Border.all(color: AppStroke.rule(colorScheme)),
+          border: Border.all(color: AppStroke.rule(cs)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // 标题栏
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              padding: EdgeInsets.fromLTRB(
+                compact ? AppSpace.x5 : AppSpace.x6,
+                compact ? AppSpace.x4 : AppSpace.x6,
+                compact ? AppSpace.x4 : AppSpace.x6,
+                0,
+              ),
               child: Row(
                 children: [
-                  Text(
-                    _isEditing
-                        ? context.l10n.editFavorite
-                        : context.l10n.createFavorite,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: colorScheme.onSurface,
+                  Expanded(
+                    child: Text(
+                      _isEditing
+                          ? context.l10n.editFavorite
+                          : context.l10n.createFavorite,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(color: cs.onSurface),
                     ),
                   ),
-                  const Spacer(),
                   RuleIconButton(
                     icon: Symbols.close_rounded,
                     tooltip: context.l10n.close,
@@ -145,191 +248,23 @@ class _CreateFavoriteContentState extends State<_CreateFavoriteContent> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-
-            // 主体内容：emoji + 输入框
+            const SizedBox(height: AppSpace.x4),
             Flexible(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 左侧 Emoji 选择器
-                    SizedBox(
-                      width: 160,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            eyebrowText(context.l10n.selectIcon),
-                            style: AppType.eyebrow(context),
-                          ),
-                          const SizedBox(height: 8),
-                          // Emoji 网格
-                          Flexible(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                border: Border.fromBorderSide(
-                                  AppStroke.side(colorScheme),
-                                ),
-                                borderRadius: AppRadius.mdAll,
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                                child: GridView.builder(
-                                  padding: const EdgeInsets.all(8),
-                                  shrinkWrap: true,
-                                  gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: 4,
-                                        mainAxisSpacing: 4,
-                                        crossAxisSpacing: 4,
-                                      ),
-                                  itemCount: _emojis.length,
-                                  itemBuilder: (context, index) {
-                                    final emoji = _emojis[index];
-                                    final isSelected = emoji == _selectedEmoji;
-                                    return AnimatedContainer(
-                                      duration: kAnim,
-                                      curve: kAnimCurve,
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? colorScheme.primaryContainer
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.sm,
-                                        ),
-                                      ),
-                                      clipBehavior: Clip.antiAlias,
-                                      child: TactilePress(
-                                        baseColor: Colors.transparent,
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedEmoji = emoji;
-                                          });
-                                        },
-                                        child: Center(
-                                          child: SingleMotionBuilder(
-                                            motion: kMotionSpatialFast,
-                                            value: isSelected ? 1.0 : 0.0,
-                                            builder: (context, t, child) =>
-                                                Transform.scale(
-                                                  scale: 1 + 0.15 * t,
-                                                  child: child,
-                                                ),
-                                            child: Text(
-                                              emoji,
-                                              style: const TextStyle(
-                                                fontSize: 20,
-                                                height: 1.0,
-                                              ),
-                                              strutStyle: const StrutStyle(
-                                                forceStrutHeight: true,
-                                                height: 1.0,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(width: 16),
-
-                    // 右侧输入区域
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            eyebrowText(context.l10n.favoriteName),
-                            style: AppType.eyebrow(context),
-                          ),
-                          const SizedBox(height: 8),
-                          // 预览
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              border: Border.fromBorderSide(
-                                AppStroke.side(colorScheme),
-                              ),
-                              borderRadius: AppRadius.mdAll,
-                            ),
-                            child: Column(
-                              children: [
-                                // Emoji 预览
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    _selectedEmoji,
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                // 名称预览
-                                Text(
-                                  _nameController.text.isEmpty
-                                      ? context.l10n.unnamed
-                                      : _nameController.text,
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    color: _nameController.text.isEmpty
-                                        ? colorScheme.onSurfaceVariant
-                                              .withAlpha(128)
-                                        : colorScheme.onSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // 输入框
-                          TextField(
-                            controller: _nameController,
-                            focusNode: _focusNode,
-                            onChanged: (_) => setState(() {}),
-                            onSubmitted: (_) => _onConfirm(),
-                            maxLength: 20,
-                            decoration: InputDecoration(
-                              hintText: context.l10n.enterFavoriteName,
-                              counterText: '',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? AppSpace.x5 : AppSpace.x6,
                 ),
+                child: body,
               ),
             ),
-
             // 底部按钮
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.x6,
+                AppSpace.x3,
+                AppSpace.x4,
+                compact ? AppSpace.x3 : AppSpace.x5,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -340,7 +275,7 @@ class _CreateFavoriteContentState extends State<_CreateFavoriteContent> {
                     },
                     child: Text(context.l10n.cancel),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.x2),
                   TextButton(
                     onPressed: _nameController.text.trim().isEmpty
                         ? null
@@ -356,6 +291,142 @@ class _CreateFavoriteContentState extends State<_CreateFavoriteContent> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.x2),
+    child: Text(eyebrowText(text), style: AppType.eyebrow(context)),
+  );
+}
+
+/// 预览：与收藏夹卡片的抬头一致——名称一行，下面是图标与篇数。
+class _FavoritePreview extends StatelessWidget {
+  const _FavoritePreview({
+    required this.emoji,
+    required this.name,
+    required this.documentCount,
+  });
+
+  final String emoji;
+  final String name;
+  final int documentCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.x4,
+        vertical: AppSpace.x3,
+      ),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: AppStroke.rule(cs)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name.isEmpty ? context.l10n.unnamed : name,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: name.isEmpty
+                  ? cs.onSurfaceVariant.withAlpha(128)
+                  : cs.onSurface,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpace.x1),
+          Row(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 15, height: 1.0)),
+              const SizedBox(width: AppSpace.x2),
+              Text(
+                context.l10n.favoriteDocumentCount(documentCount),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontFeatures: AppType.tabular,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 图标网格：按可用宽度排列，格子固定 44，放不下时在框内滚动。
+class _EmojiGrid extends StatelessWidget {
+  const _EmojiGrid({required this.selected, required this.onSelect});
+
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.fromBorderSide(AppStroke.side(cs)),
+        borderRadius: AppRadius.mdAll,
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: AppRadius.mdAll,
+        child: GridView.builder(
+          padding: const EdgeInsets.all(AppSpace.x2),
+          shrinkWrap: true,
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 44,
+            mainAxisSpacing: AppSpace.x1,
+            crossAxisSpacing: AppSpace.x1,
+          ),
+          itemCount: _emojis.length,
+          itemBuilder: (context, index) {
+            final emoji = _emojis[index];
+            final isSelected = emoji == selected;
+            return AnimatedContainer(
+              duration: kAnim,
+              curve: kAnimCurve,
+              decoration: ShapeDecoration(
+                color: isSelected ? cs.primaryContainer : Colors.transparent,
+                shape: AppShape.sm(),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: TactilePress(
+                baseColor: Colors.transparent,
+                onTap: () => onSelect(emoji),
+                child: Center(
+                  child: SingleMotionBuilder(
+                    motion: kMotionSpatialFast,
+                    value: isSelected ? 1.0 : 0.0,
+                    builder: (context, t, child) =>
+                        Transform.scale(scale: 1 + 0.15 * t, child: child),
+                    child: Text(
+                      emoji,
+                      style: const TextStyle(fontSize: 22, height: 1.0),
+                      strutStyle: const StrutStyle(
+                        forceStrutHeight: true,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

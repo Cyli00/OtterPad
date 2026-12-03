@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'app_fonts.dart';
-
 // ── Folio 设计语言 ──
 //
 // OtterPad 的界面是一张「纸」：暖白纸面 + 墨色文字，层级靠细线和字体，
@@ -268,52 +266,28 @@ abstract final class FolioPalette {
   );
 }
 
-/// 字体分工：衬线管「内容与标题」，无衬线管「界面」。
+/// 字体：全应用只用一种界面字体（「通用设置 › 字体」选的那一种），
+/// 层级只靠字号、字重和颜色区分，不混用衬线与无衬线。
 abstract final class AppType {
-  /// 页面刊头、文献标题等编辑型文字用的衬线字体。
-  static String? displayFamily(TargetPlatform platform) => switch (platform) {
-    TargetPlatform.windows ||
-    TargetPlatform.macOS ||
-    TargetPlatform.iOS => 'Georgia',
-    // Linux 的 fontconfig 不认 Flutter 传入的 `serif` 别名，直接点名
-    TargetPlatform.linux => 'Noto Serif',
-    _ => 'serif',
-  };
-
-  static List<String> displayFallbacks(TargetPlatform platform) => [
-    'Noto Serif CJK SC',
-    'Noto Serif CJK TC',
-    'Source Han Serif SC',
-    'Songti SC',
-    'Songti TC',
-    'SimSun',
-    'Noto Serif',
-    'DejaVu Serif',
-    'Liberation Serif',
-    if (AppFonts.family(AppFonts.sans, platform) case final String name) name,
-  ];
-
-  /// 在 [base] 上把展示级与标题级换成衬线，并收紧字距与字重。
-  static TextTheme editorial(TextTheme base, TargetPlatform platform) {
-    final family = displayFamily(platform);
-    final fallbacks = displayFallbacks(platform);
-    TextStyle? serif(TextStyle? s, {double? size, double? tracking}) =>
+  /// 在 [base] 上统一字重、字距与行高。字体族沿用 [base]。
+  ///
+  /// 大字号略收字距；中文字形高，行高比西文默认值放宽一点。
+  static TextTheme refine(TextTheme base) {
+    TextStyle? heading(TextStyle? s, {double? size, double tracking = 0}) =>
         s?.copyWith(
-          fontFamily: family,
-          fontFamilyFallback: fallbacks,
           fontSize: size,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           letterSpacing: tracking,
-          height: 1.18,
+          height: 1.25,
         );
     return base.copyWith(
-      displayLarge: serif(base.displayLarge, tracking: -1.2),
-      displayMedium: serif(base.displayMedium, tracking: -0.9),
-      displaySmall: serif(base.displaySmall, size: 34, tracking: -0.6),
-      headlineLarge: serif(base.headlineLarge, size: 30, tracking: -0.5),
-      headlineMedium: serif(base.headlineMedium, size: 26, tracking: -0.4),
-      headlineSmall: serif(base.headlineSmall, size: 22, tracking: -0.2),
-      titleLarge: serif(base.titleLarge, size: 20, tracking: -0.1),
+      displayLarge: heading(base.displayLarge, tracking: -0.8),
+      displayMedium: heading(base.displayMedium, tracking: -0.6),
+      displaySmall: heading(base.displaySmall, size: 32, tracking: -0.4),
+      headlineLarge: heading(base.headlineLarge, size: 28, tracking: -0.3),
+      headlineMedium: heading(base.headlineMedium, size: 24, tracking: -0.2),
+      headlineSmall: heading(base.headlineSmall, size: 22),
+      titleLarge: heading(base.titleLarge, size: 20),
       titleMedium: base.titleMedium?.copyWith(
         fontWeight: FontWeight.w600,
         letterSpacing: 0,

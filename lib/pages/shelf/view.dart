@@ -34,6 +34,7 @@ class ShelfPage extends ConsumerWidget {
       context,
       initialEmoji: fav.emoji,
       initialName: fav.name,
+      documentCount: fav.documentIds.length,
     );
     if (result != null) {
       await ref
@@ -109,11 +110,9 @@ class ShelfPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 刊头：衬线大标题 + 文献总数（数字滚动）；云同步 / 设置在右
+                // 页面标题；云同步 / 设置在右。数量看下面各条目
                 Masthead(
                   title: context.l10n.myLibrary,
-                  count: docs.length,
-                  countLabel: context.l10n.favoriteDocumentCount,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -167,13 +166,6 @@ class ShelfPage extends ConsumerWidget {
                       eyebrowText(context.l10n.favorites),
                       style: AppType.eyebrow(context),
                     ),
-                    const SizedBox(width: AppSpace.x2),
-                    Text(
-                      '${favorites.length}',
-                      style: AppType.eyebrow(
-                        context,
-                      ).copyWith(fontFeatures: AppType.tabular),
-                    ),
                     const Spacer(),
                     RuleIconButton(
                       icon: Symbols.add_rounded,
@@ -215,7 +207,6 @@ class ShelfPage extends ConsumerWidget {
                           style: const TextStyle(fontSize: 15, height: 1.0),
                         ),
                         pdfAssets: pdfAssets,
-                        totalCount: fav.documentIds.length,
                         maxWidth: maxW,
                         margin: maxW >= 900
                             ? EdgeInsets.zero
