@@ -2,6 +2,42 @@
 
 每个版本用 `<!-- release:en -->` 与 `<!-- release:zh -->` 分成英文、中文两段。`scripts/prepare_release.sh` 会把英文安装包放在这两段之前。
 
+## [0.2.1]
+
+<!-- release:en -->
+
+### Added
+
+- PaddleOCR-VL 1.8 is supported. Its heading levels are kept, and the reader shows them as the document's outline.
+- The reader supports clickable links and renders three-line tables.
+- PaddleOCR model settings are available in OCR settings.
+
+### Changed
+
+- One font is used across the app, replacing the serif headings. Headers are trimmed to a single line, and library counts are removed from the home header.
+- The collection editor has a phone-friendly layout and a true preview.
+
+### Fixed
+
+- Collection cards no longer show their count twice.
+
+<!-- release:zh -->
+
+### 新增
+
+- 支持 PaddleOCR-VL 1.8，保留其标题层级，阅读器中以此呈现文档大纲。
+- 阅读器支持可点击链接，并能渲染三线表。
+- OCR 设置中可配置 PaddleOCR 模型。
+
+### 变更
+
+- 全应用统一使用一种字体，取代衬线标题；标题缩减为单行，首页标题去掉文献库计数。
+- 收藏集编辑器提供适配手机的布局和真实预览。
+
+### 修复
+
+- 收藏集卡片不再重复显示数量。
+
 ## [0.2.0]
 
 <!-- release:en -->
