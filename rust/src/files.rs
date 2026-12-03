@@ -72,3 +72,13 @@ fn write_replacing(path: &Path, bytes: &[u8], private: bool) -> Result<()> {
 pub fn write_json(path: &Path, value: &impl serde::Serialize) -> Result<()> {
     atomic_write(path, &serde_json::to_vec(value)?)
 }
+
+/// Makes a directory's entries (new files, links, renames) durable. Windows
+/// has no directory fsync; NTFS journals the metadata itself.
+pub fn sync_directory(path: &Path) -> Result<()> {
+    #[cfg(unix)]
+    fs::File::open(path)?.sync_all()?;
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}

@@ -1,4 +1,5 @@
-//! v0.1.x import is copy-only and commits a document and its marker together.
+//! v0.1.x import leaves the legacy tree untouched, hard-links (or, across
+//! volumes, copies) its assets, and commits a document and its marker together.
 use std::{collections::BTreeMap, fs, path::Path};
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
@@ -251,7 +252,7 @@ fn import_document(
     files::write_json(&stage.join(".migration-origin"), &marker)?;
     let old_directory = root.join("library").join(id);
     if old_directory.exists() {
-        copy_document(&old_directory, &stage, token)?;
+        place_document(&old_directory, &stage, token)?;
     }
     let model = if stage.join("extract.json").is_file() {
         let structure = Structure::parse(&fs::read_to_string(stage.join("extract.json"))?)?;
@@ -288,7 +289,10 @@ fn import_document(
         let stale = library.join(format!(".migrate-previous-{id}-{nonce}"));
         fs::rename(&target, &stale)?;
     }
+    files::sync_directory(&stage)?;
     fs::rename(&stage, &target)?;
+    // The SQL below claims these files exist; their links must survive power loss.
+    files::sync_directory(&library)?;
     tasks::check(token)?;
     let transaction = storage.connection.transaction()?;
     let values=source.query_row("SELECT id,title,authors,journal,year,doi,keywords,contentHash,addedAt FROM documents WHERE id=?1",[id],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,Option<String>>(3)?,r.get::<_,Option<String>>(4)?,r.get::<_,Option<String>>(5)?,r.get::<_,String>(6)?,r.get::<_,Option<String>>(7)?,r.get::<_,i64>(8)?)))?;
@@ -446,5 +450,7 @@ fn known_setting(key: &str) -> bool {
 }
 
 mod assets;
+mod reclaim;
 pub use assets::legacy_hash;
 use assets::*;
+pub use reclaim::{ReclaimReport, reclaim_copies};

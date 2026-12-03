@@ -1,6 +1,15 @@
 use super::*;
 
-pub(super) fn copy_document(source: &Path, target: &Path, token: &CancellationToken) -> Result<()> {
+/// Places a document's retained 0.1.x assets in `target` without duplicating
+/// their bytes: each file becomes a hard link to the original, which the
+/// legacy tree keeps untouched. Only where the volume can't link (another
+/// volume, FAT/exFAT) does a file fall back to a copy. v2 only ever replaces
+/// files by atomic rename, so it never writes through a link into 0.1.x data.
+pub(super) fn place_document(
+    source: &Path,
+    target: &Path,
+    token: &CancellationToken,
+) -> Result<()> {
     if fs::symlink_metadata(source)?.file_type().is_symlink() {
         return Err(OtterError::new(
             ErrorCode::InvalidData,
@@ -18,22 +27,25 @@ pub(super) fn copy_document(source: &Path, target: &Path, token: &CancellationTo
                 "legacy asset symlink",
             ));
         }
-        if ty.is_dir() && ["figures", "chats", "summary"].contains(&name.as_str()) {
-            copy_tree(&entry.path(), &target.join(&name), token)?;
-        } else if ty.is_file()
-            && (name == "source.pdf"
-                || name == "mineru.exports.zip"
-                || name == "extract.json"
-                || (name.starts_with("extract.")
-                    && (name.ends_with(".json") || name.ends_with(".raw.md")))
-                || name == "extract.raw.md")
-        {
-            copy_file(&entry.path(), &target.join(name))?;
+        if ty.is_dir() && retained_directory(&name) {
+            place_tree(&entry.path(), &target.join(&name), token)?;
+        } else if ty.is_file() && retained_file(&name) {
+            place_file(&entry.path(), &target.join(name))?;
         }
     }
-    Ok(())
+    files::sync_directory(target)
 }
-pub(super) fn copy_tree(source: &Path, target: &Path, token: &CancellationToken) -> Result<()> {
+/// Subtrees of `library/<id>/` that v2 takes over whole.
+pub(super) fn retained_directory(name: &str) -> bool {
+    ["figures", "chats", "summary"].contains(&name)
+}
+/// Top-level files of `library/<id>/` that v2 takes over unchanged.
+pub(super) fn retained_file(name: &str) -> bool {
+    name == "source.pdf"
+        || name == "mineru.exports.zip"
+        || (name.starts_with("extract.") && (name.ends_with(".json") || name.ends_with(".raw.md")))
+}
+fn place_tree(source: &Path, target: &Path, token: &CancellationToken) -> Result<()> {
     fs::create_dir_all(target)?;
     for entry in fs::read_dir(source)? {
         tasks::check(token)?;
@@ -47,14 +59,23 @@ pub(super) fn copy_tree(source: &Path, target: &Path, token: &CancellationToken)
         }
         let target = target.join(entry.file_name());
         if ty.is_dir() {
-            copy_tree(&entry.path(), &target, token)?;
+            place_tree(&entry.path(), &target, token)?;
         } else if ty.is_file() {
-            copy_file(&entry.path(), &target)?;
+            place_file(&entry.path(), &target)?;
         }
     }
-    Ok(())
+    files::sync_directory(target)
 }
-pub(super) fn copy_file(source: &Path, target: &Path) -> Result<()> {
+
+fn place_file(source: &Path, target: &Path) -> Result<()> {
+    match fs::hard_link(source, target) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Err(error.into()),
+        // Another volume, or a filesystem without links: pay for one copy.
+        Err(_) => copy_file(source, target),
+    }
+}
+fn copy_file(source: &Path, target: &Path) -> Result<()> {
     fs::copy(source, target)?;
     // Windows 的 FlushFileBuffers 需要写权限，只读句柄会报 Access is denied。
     fs::OpenOptions::new()
