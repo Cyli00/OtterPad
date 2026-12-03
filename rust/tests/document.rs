@@ -251,7 +251,7 @@ fn code_and_algorithm_blocks_keep_their_text_verbatim() {
         model.blocks[0].text,
         "Algorithm 1 Train\n  for x in data:\n    loss = *weights * x_i  # update"
     );
-    assert!(model.blocks[0].runs.iter().all(|r| r.code));
+    assert_eq!(model.blocks[0].runs.len(), 1);
     assert_eq!(model.blocks[1].text, "def f(a):\n    return a**2");
 }
 

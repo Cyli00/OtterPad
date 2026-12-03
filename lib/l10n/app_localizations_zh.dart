@@ -2683,6 +2683,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mineruModelVlm => 'VLM';
 
   @override
+  String get paddleModel => '识别模型';
+
+  @override
+  String get paddleModelHelp =>
+      'PaddleOCR-VL 1.8 对标题层级、代码和公式的识别更准确。云端暂未开放 1.8 时，会自动改用 1.6 提取。';
+
+  @override
+  String get paddleModelV18Desc => '标题层级更细；云端未开放时自动改用 1.6';
+
+  @override
+  String get paddleModelV16Desc => '上一代模型';
+
+  @override
+  String get layoutDeformCorrection => '版面形变矫正';
+
+  @override
+  String get ocrLayoutDeformDesc => '识别前先拉正倾斜或变形的版面区域（仅 PaddleOCR-VL 1.8）';
+
+  @override
   String get mineruExtraFormats => '额外导出格式';
 
   @override
@@ -6475,6 +6494,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mineruModelVlm => 'VLM';
+
+  @override
+  String get paddleModel => '識別模型';
+
+  @override
+  String get paddleModelHelp =>
+      'PaddleOCR-VL 1.8 對標題層級、程式碼和公式的識別更準確。雲端尚未開放 1.8 時，會自動改用 1.6 提取。';
+
+  @override
+  String get paddleModelV18Desc => '標題層級更細；雲端未開放時自動改用 1.6';
+
+  @override
+  String get paddleModelV16Desc => '上一代模型';
+
+  @override
+  String get layoutDeformCorrection => '版面形變矯正';
+
+  @override
+  String get ocrLayoutDeformDesc => '識別前先拉正傾斜或變形的版面區域（僅 PaddleOCR-VL 1.8）';
 
   @override
   String get mineruExtraFormats => '額外匯出格式';

@@ -48,14 +48,31 @@ class _OcrSettingsPageState extends ConsumerState<OcrSettingsPage> {
     ('useOcrForImageBlock', l10n.imageAreaOcr, l10n.ocrImageAreaDesc),
   ];
 
-  List<(String, String, String)> _correctionDefs(AppLocalizations l10n) => [
+  List<(String, String, String)> _correctionDefs(
+    AppLocalizations l10n,
+    DocExtractApiState state,
+  ) => [
     (
       'useDocOrientationClassify',
       l10n.orientationCorrection,
       l10n.ocrOrientationDesc,
     ),
     ('useDocUnwarping', l10n.curvatureCorrection, l10n.ocrCurvatureDesc),
+    if (state.isPaddleV18)
+      (
+        'useLayoutDeform',
+        l10n.layoutDeformCorrection,
+        l10n.ocrLayoutDeformDesc,
+      ),
   ];
+
+  String _paddleModelLabel(String model) =>
+      model.replaceFirst('PaddleOCR-VL-', 'PaddleOCR-VL ');
+
+  String _paddleModelSubtitle(AppLocalizations l10n, String model) =>
+      model == kPaddleModelLatest
+      ? l10n.paddleModelV18Desc
+      : l10n.paddleModelV16Desc;
 
   List<(String, String, String)> _layoutDefs(AppLocalizations l10n) => [
     ('layoutNms', l10n.deduplicateBoxes, l10n.ocrDeduplicateDesc),
@@ -141,6 +158,7 @@ class _OcrSettingsPageState extends ConsumerState<OcrSettingsPage> {
     'useChartRecognition' => s.useChartRecognition,
     'useDocOrientationClassify' => s.useDocOrientationClassify,
     'useDocUnwarping' => s.useDocUnwarping,
+    'useLayoutDeform' => s.useLayoutDeform,
     'useSealRecognition' => s.useSealRecognition,
     'useOcrForImageBlock' => s.useOcrForImageBlock,
     'restructurePages' => s.restructurePages,
@@ -463,6 +481,26 @@ class _OcrSettingsPageState extends ConsumerState<OcrSettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 8),
+                    _mineruField(
+                      context.l10n.paddleModel,
+                      context.l10n.paddleModelHelp,
+                      SettingPicker<String>(
+                        current: docState.paddleModel,
+                        options: kPaddleModels,
+                        labelFor: _paddleModelLabel,
+                        subtitleFor: (m) =>
+                            _paddleModelSubtitle(context.l10n, m),
+                        sheetTitle: context.l10n.paddleModel,
+                        onChanged: (v) {
+                          Haptics.soft();
+                          if (docState.paddleModel != v) {
+                            ref
+                                .read(docExtractApiProvider.notifier)
+                                .setString('paddleModel', v);
+                          }
+                        },
+                      ),
+                    ),
                     ..._switchGroup(docState, _layoutDefs(context.l10n)),
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -593,7 +631,10 @@ class _OcrSettingsPageState extends ConsumerState<OcrSettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 8),
-                    ..._switchGroup(docState, _correctionDefs(context.l10n)),
+                    ..._switchGroup(
+                      docState,
+                      _correctionDefs(context.l10n, docState),
+                    ),
                     const SizedBox(height: 8),
                   ],
                 ),

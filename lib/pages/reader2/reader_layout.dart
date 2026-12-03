@@ -108,6 +108,8 @@ class ReaderLayoutSpec {
       fontSize: fontSize * scale,
       fontWeight: weight,
       height: height,
+      // 1.8 起标题层级可以细到第 6 级：与正文同字号的最深一级用次要色区分。
+      color: level >= 6 ? mutedColor : null,
     );
   }
 
@@ -120,6 +122,8 @@ class ReaderLayoutSpec {
     fontFamily: ReaderTypography.codeFontFamily,
     fontFamilyFallback: ReaderTypography.codeFontFallback,
     fontSize: fontSize * ReaderTypography.codeScale,
+    // 正文的 1.7 倍行高放在代码上太松，缩进层次反而不好认。
+    height: 1.5,
   );
 
   /// 与 0.1.x reader.css 一致：块间距取相邻 margin 的较大值（margin 折叠）。
@@ -706,29 +710,88 @@ class ReaderTypesetter {
     );
   }
 
+  /// 单元格文字：`$…$` 按行内公式排版，其余为普通文字。
+  InlineSpan _cell(String text, TextStyle style) {
+    final children = <InlineSpan>[];
+    var cursor = 0;
+    for (final m in _cellMath.allMatches(text)) {
+      if (m.start > cursor) {
+        children.add(TextSpan(text: text.substring(cursor, m.start)));
+      }
+      children.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: mathWidget(m.group(1)!.trim(), display: false, style: style),
+        ),
+      );
+      cursor = m.end;
+    }
+    if (cursor < text.length) {
+      children.add(TextSpan(text: text.substring(cursor)));
+    }
+    return TextSpan(style: style, children: children);
+  }
+
+  static final _cellMath = RegExp(r'\$([^$\n]+)\$');
+
   /// 表格 widget；测量与渲染共用，保证高度一致。行列合并暂按普通单元格显示。
+  ///
+  /// 学术三线表样式：上下粗线、表头下细线，无竖线；表头行铺浅底色。源表格没有
+  /// 标出表头时把首行当表头（论文表格几乎都是如此）。
   Widget table(Block block, ReaderLayoutSpec spec) {
     final rows = block.table!.rows;
     final columns = rows.fold(0, (n, row) => math.max(n, row.length));
-    final style = spec.body.copyWith(fontSize: spec.fontSize * .88);
+    final style = spec.body.copyWith(
+      fontSize: spec.fontSize * .88,
+      height: 1.45,
+    );
+    final heavy = BorderSide(color: spec.ruleColor, width: 1.2);
+    final light = BorderSide(
+      color: spec.ruleColor.withValues(alpha: .45),
+      width: .6,
+    );
+    final marked = rows.any((row) => row.any((cell) => cell.header));
+    // 只有一行时不分表头；源表格标了表头就照办，否则首行当表头。
+    final headerRows = [
+      for (var r = 0; r < rows.length; r++)
+        rows.length > 1 &&
+            (marked
+                ? rows[r].isNotEmpty && rows[r].every((c) => c.header)
+                : r == 0),
+    ];
     return Table(
-      border: TableBorder.all(color: spec.ruleColor),
+      border: TableBorder(top: heavy, bottom: heavy, horizontalInside: light),
       defaultColumnWidth: const FlexColumnWidth(),
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
-        for (final row in rows)
+        for (var r = 0; r < rows.length; r++)
           TableRow(
+            decoration: headerRows[r]
+                ? BoxDecoration(
+                    color: spec.codeBackground,
+                    border: r + 1 < rows.length && !headerRows[r + 1]
+                        ? Border(
+                            bottom: BorderSide(
+                              color: spec.ruleColor,
+                              width: .9,
+                            ),
+                          )
+                        : null,
+                  )
+                : null,
             children: [
               for (var c = 0; c < columns; c++)
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
+                    horizontal: 8,
+                    vertical: 6,
                   ),
                   child: RichText(
                     textScaler: TextScaler.noScaling,
-                    text: TextSpan(
-                      text: c < row.length ? row[c].text : '',
-                      style: c < row.length && row[c].header
+                    text: _cell(
+                      c < rows[r].length ? rows[r][c].text : '',
+                      headerRows[r] || (c < rows[r].length && rows[r][c].header)
                           ? style.copyWith(fontWeight: FontWeight.w600)
                           : style,
                     ),

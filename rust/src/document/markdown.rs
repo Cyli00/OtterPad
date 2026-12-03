@@ -210,9 +210,9 @@ fn code_runs(markdown: &str) -> Vec<InlineRun> {
     if body.trim().is_empty() {
         return vec![];
     }
+    // 与 Markdown 围栏代码一致：整块已是代码样式，run 不再标行内代码，避免双重底色。
     vec![InlineRun {
         text: body.to_owned(),
-        code: true,
         ..InlineRun::default()
     }]
 }
