@@ -28,6 +28,20 @@ def bash_executable() -> str:
     return "bash"
 
 
+def changelog_sections(version: str) -> tuple[str, str]:
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    match = re.search(rf"^## \[{re.escape(version)}\]\n(.*?)(?=^## \[|\Z)", text, re.M | re.S)
+    if match is None:
+        raise AssertionError(f"CHANGELOG.md 缺少 {version} 的段落")
+    body = match.group(1)
+    en_part, zh_part = body.split("<!-- release:zh -->", 1)
+    return en_part.split("<!-- release:en -->", 1)[1], zh_part
+
+
+def first_bullet(section: str) -> str:
+    return next(line for line in section.splitlines() if line.startswith("- "))
+
+
 class PrepareReleaseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -36,6 +50,7 @@ class PrepareReleaseTests(unittest.TestCase):
         result = subprocess.run(
             [bash_executable(), "scripts/prepare_release.sh", f"v{cls.version}"],
             cwd=ROOT,
+            encoding="utf-8",
             text=True,
             capture_output=True,
         )
@@ -68,14 +83,13 @@ class PrepareReleaseTests(unittest.TestCase):
         )
         self.assertIn("SHA256SUMS", packages)
         self.assertIn(f"compare/", packages)
-        en, zh = self.notes.split("## 更新内容", 1)
-        changes = en.split("## Changes", 1)[1]
-        self.assertIn("runs on a new Rust core", changes)
-        self.assertIn("moves over automatically", changes)
-        self.assertNotIn("全新的 Rust 内核", changes)
-        self.assertIn("全新的 Rust 内核", zh)
-        self.assertIn("自动迁移 0.1.x", zh)
-        self.assertNotIn("runs on a new Rust core", zh)
+        en_text, zh_text = self.notes.split("## 更新内容", 1)
+        en_changelog, zh_changelog = changelog_sections(self.version)
+        en_bullet = first_bullet(en_changelog)
+        zh_bullet = first_bullet(zh_changelog)
+        self.assertIn(en_bullet, en_text.split("## Changes", 1)[1])
+        self.assertIn(zh_bullet, zh_text)
+        self.assertNotIn(zh_bullet, en_text)
 
 
 if __name__ == "__main__":
