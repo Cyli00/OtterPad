@@ -6320,6 +6320,7 @@ impl SseDecode for crate::document::Block {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_kind = <crate::document::BlockKind>::sse_decode(deserializer);
         let mut var_headingLevel = <Option<u8>>::sse_decode(deserializer);
+        let mut var_sourceLevel = <Option<u8>>::sse_decode(deserializer);
         let mut var_sourceBlockId = <Option<String>>::sse_decode(deserializer);
         let mut var_pageIndex = <Option<i64>>::sse_decode(deserializer);
         let mut var_sourceRegions =
@@ -6335,6 +6336,7 @@ impl SseDecode for crate::document::Block {
             id: var_id,
             kind: var_kind,
             heading_level: var_headingLevel,
+            source_level: var_sourceLevel,
             source_block_id: var_sourceBlockId,
             page_index: var_pageIndex,
             source_regions: var_sourceRegions,
@@ -8481,6 +8483,7 @@ impl SseDecode for crate::error::OtterError {
 impl SseDecode for crate::ocr::PaddleOptions {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_model = <String>::sse_decode(deserializer);
         let mut var_markdownIgnoreLabels = <Vec<String>>::sse_decode(deserializer);
         let mut var_useChartRecognition = <bool>::sse_decode(deserializer);
         let mut var_useDocOrientationClassify = <bool>::sse_decode(deserializer);
@@ -8493,7 +8496,9 @@ impl SseDecode for crate::ocr::PaddleOptions {
         let mut var_layoutShapeMode = <String>::sse_decode(deserializer);
         let mut var_repetitionPenalty = <f64>::sse_decode(deserializer);
         let mut var_temperature = <f64>::sse_decode(deserializer);
+        let mut var_useLayoutDeform = <bool>::sse_decode(deserializer);
         return crate::ocr::PaddleOptions {
+            model: var_model,
             markdown_ignore_labels: var_markdownIgnoreLabels,
             use_chart_recognition: var_useChartRecognition,
             use_doc_orientation_classify: var_useDocOrientationClassify,
@@ -8506,6 +8511,7 @@ impl SseDecode for crate::ocr::PaddleOptions {
             layout_shape_mode: var_layoutShapeMode,
             repetition_penalty: var_repetitionPenalty,
             temperature: var_temperature,
+            use_layout_deform: var_useLayoutDeform,
         };
     }
 }
@@ -10292,6 +10298,7 @@ impl flutter_rust_bridge::IntoDart for crate::document::Block {
             self.id.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
             self.heading_level.into_into_dart().into_dart(),
+            self.source_level.into_into_dart().into_dart(),
             self.source_block_id.into_into_dart().into_dart(),
             self.page_index.into_into_dart().into_dart(),
             self.source_regions.into_into_dart().into_dart(),
@@ -11670,6 +11677,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::error::OtterError> for crate::erro
 impl flutter_rust_bridge::IntoDart for crate::ocr::PaddleOptions {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.model.into_into_dart().into_dart(),
             self.markdown_ignore_labels.into_into_dart().into_dart(),
             self.use_chart_recognition.into_into_dart().into_dart(),
             self.use_doc_orientation_classify
@@ -11684,6 +11692,7 @@ impl flutter_rust_bridge::IntoDart for crate::ocr::PaddleOptions {
             self.layout_shape_mode.into_into_dart().into_dart(),
             self.repetition_penalty.into_into_dart().into_dart(),
             self.temperature.into_into_dart().into_dart(),
+            self.use_layout_deform.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -13667,6 +13676,7 @@ impl SseEncode for crate::document::Block {
         <String>::sse_encode(self.id, serializer);
         <crate::document::BlockKind>::sse_encode(self.kind, serializer);
         <Option<u8>>::sse_encode(self.heading_level, serializer);
+        <Option<u8>>::sse_encode(self.source_level, serializer);
         <Option<String>>::sse_encode(self.source_block_id, serializer);
         <Option<i64>>::sse_encode(self.page_index, serializer);
         <Vec<crate::document::structure::TextRegion>>::sse_encode(self.source_regions, serializer);
@@ -15323,6 +15333,7 @@ impl SseEncode for crate::error::OtterError {
 impl SseEncode for crate::ocr::PaddleOptions {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.model, serializer);
         <Vec<String>>::sse_encode(self.markdown_ignore_labels, serializer);
         <bool>::sse_encode(self.use_chart_recognition, serializer);
         <bool>::sse_encode(self.use_doc_orientation_classify, serializer);
@@ -15335,6 +15346,7 @@ impl SseEncode for crate::ocr::PaddleOptions {
         <String>::sse_encode(self.layout_shape_mode, serializer);
         <f64>::sse_encode(self.repetition_penalty, serializer);
         <f64>::sse_encode(self.temperature, serializer);
+        <bool>::sse_encode(self.use_layout_deform, serializer);
     }
 }
 

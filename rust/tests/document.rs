@@ -232,3 +232,53 @@ fn list_markers_survive_as_text_like_the_source() {
     assert_eq!(text("3. first\n4. second"), "3. first\n4. second");
     assert_eq!(text("- one\n- two"), "• one\n• two");
 }
+
+/// 代码与 1.8 的 algorithm 块原样保留缩进与符号，不当 Markdown 解析。
+#[test]
+fn code_and_algorithm_blocks_keep_their_text_verbatim() {
+    let raw = serde_json::json!([{"page_size":[600,800],"markdown":{"text":""},"prunedResult":{
+    "parsing_res_list":[
+        {"block_id":"a","block_label":"algorithm","block_bbox":[1,2,300,40],
+         "block_content":"Algorithm 1 Train\n  for x in data:\n    loss = *weights * x_i  # update\n"},
+        {"block_id":"c","block_label":"code","block_bbox":[1,50,300,90],
+         "block_content":"```python\ndef f(a):\n    return a**2\n```"},
+    ]}}]);
+    let model = DocumentModel::from_structure(
+        &otter_core::document::structure::Structure::from_value(&raw).unwrap(),
+    );
+    assert_eq!(model.blocks[0].kind, BlockKind::Code);
+    assert_eq!(
+        model.blocks[0].text,
+        "Algorithm 1 Train\n  for x in data:\n    loss = *weights * x_i  # update"
+    );
+    assert!(model.blocks[0].runs.iter().all(|r| r.code));
+    assert_eq!(model.blocks[1].text, "def f(a):\n    return a**2");
+}
+
+/// 正文里的裸网址变成链接，句末标点不算进链接；已有的 Markdown 链接不重复处理。
+#[test]
+fn bare_urls_in_text_become_links() {
+    let model = DocumentModel::from_markdown(
+        "Code is at https://github.com/Cyli00/OtterPad. See www.paddleocr.ai, or [docs](https://example.org/a) and `https://not.a/link`.",
+    );
+    let links: Vec<_> = model.blocks[0]
+        .runs
+        .iter()
+        .filter_map(|r| r.link.as_deref().map(|l| (r.text.as_str(), l)))
+        .collect();
+    assert_eq!(
+        links,
+        vec![
+            (
+                "https://github.com/Cyli00/OtterPad",
+                "https://github.com/Cyli00/OtterPad"
+            ),
+            ("www.paddleocr.ai", "https://www.paddleocr.ai"),
+            ("docs", "https://example.org/a"),
+        ]
+    );
+    assert_eq!(
+        model.blocks[0].text,
+        "Code is at https://github.com/Cyli00/OtterPad. See www.paddleocr.ai, or docs and https://not.a/link."
+    );
+}

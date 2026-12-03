@@ -32,7 +32,8 @@ impl OcrClient {
                 .as_millis();
             format!("nr_{millis}")
         });
-        let payload = serde_json::to_string(&options.payload()?)?;
+        let mut options = options.clone();
+        let mut payload = serde_json::to_string(&options.payload()?)?;
         let mut jobs = Vec::with_capacity(plan.len());
         for chunk in &plan {
             progress(Progress {
@@ -40,29 +41,43 @@ impl OcrClient {
                 done: chunk.index,
                 total: plan.len(),
             });
-            let mut form = reqwest::multipart::Form::new()
-                .part(
-                    "file",
-                    reqwest::multipart::Part::bytes(bytes.clone())
-                        .file_name("source.pdf")
-                        .mime_str("application/pdf")?,
-                )
-                .text("model", "PaddleOCR-VL-1.6")
-                .text("optionalPayload", payload.clone());
-            if let Some(batch) = &batch {
-                form = form.text("batchId", batch.clone());
-            }
-            if let Some(ranges) = chunk.ranges() {
-                form = form.text("pageRanges", ranges);
-            }
-            let submitted = job_response(
-                self.client
+            let submitted = loop {
+                let mut form = reqwest::multipart::Form::new()
+                    .part(
+                        "file",
+                        reqwest::multipart::Part::bytes(bytes.clone())
+                            .file_name("source.pdf")
+                            .mime_str("application/pdf")?,
+                    )
+                    .text("model", options.model_name().to_owned())
+                    .text("optionalPayload", payload.clone());
+                if let Some(batch) = &batch {
+                    form = form.text("batchId", batch.clone());
+                }
+                if let Some(ranges) = chunk.ranges() {
+                    form = form.text("pageRanges", ranges);
+                }
+                let request = self
+                    .client
                     .post(job_url)
                     .header("Authorization", format!("bearer {key}"))
-                    .multipart(form),
-                token,
-            )
-            .await?;
+                    .multipart(form);
+                match job_body(request, token).await? {
+                    Ok(value) => break value,
+                    // 云端还没上新模型时（模型不存在或参数不认），首个页段改用回退
+                    // 模型重提一次；之后的页段沿用同一模型，保证整份文档一致。
+                    Err(code @ (MODEL_NOT_FOUND | INVALID_PARAMETER)) if jobs.is_empty() => {
+                        match options.fallback() {
+                            Some(fallback) => {
+                                options = fallback;
+                                payload = serde_json::to_string(&options.payload()?)?;
+                            }
+                            None => return Err(job_error(code)),
+                        }
+                    }
+                    Err(code) => return Err(job_error(code)),
+                }
+            };
             let job = submitted["data"]["jobId"]
                 .as_str()
                 .ok_or_else(|| OtterError::new(ErrorCode::InvalidData, "Paddle job ID missing"))?;
@@ -210,10 +225,22 @@ fn markdown_output(bytes: Vec<u8>) -> Result<OcrOutput> {
     })
 }
 
+/// 任务接口的错误码：模型不存在、参数不合法。
+const MODEL_NOT_FOUND: i64 = 10007;
+const INVALID_PARAMETER: i64 = 10008;
+
 async fn job_response(
     request: reqwest::RequestBuilder,
     token: &CancellationToken,
 ) -> Result<Value> {
+    job_body(request, token).await?.map_err(job_error)
+}
+
+/// 外层错误是网络或解析失败；内层 `Err` 是服务商返回的非零业务码。
+async fn job_body(
+    request: reqwest::RequestBuilder,
+    token: &CancellationToken,
+) -> Result<std::result::Result<Value, i64>> {
     // A quota code may accompany a non-success HTTP status.
     let response = cancellable(token, async { Ok(request.send().await?) }).await?;
     let status = response.status();
@@ -224,16 +251,20 @@ async fn job_response(
         .or_else(|| value["code"].as_str()?.parse().ok())
         .unwrap_or(0);
     if code != 0 {
-        let code = match code {
-            12001 => ErrorCode::QuotaExceeded,
-            10010 | 12002 => ErrorCode::RateLimited,
-            10003 | 10006 | 10009 => ErrorCode::InvalidArgument,
-            _ => ErrorCode::Remote,
-        };
-        return Err(OtterError::new(code, "Paddle rejected job"));
+        return Ok(Err(code));
     }
     network::status(status)?;
-    Ok(value)
+    Ok(Ok(value))
+}
+
+fn job_error(code: i64) -> OtterError {
+    let kind = match code {
+        12001 => ErrorCode::QuotaExceeded,
+        10010 | 12002 => ErrorCode::RateLimited,
+        10003 | 10006 | INVALID_PARAMETER | 10009 => ErrorCode::InvalidArgument,
+        _ => ErrorCode::Remote,
+    };
+    OtterError::new(kind, format!("Paddle rejected job ({code})"))
 }
 
 /// 一个任务的 JSONL 结果按行展开为页面列表；截断或格式错误的行直接报错，

@@ -191,6 +191,7 @@ pub(super) fn empty_block(id: String, label: String) -> LayoutBlock {
         caption_kind: None,
         text_regions: vec![],
         source_data: Value::Null,
+        heading_depth: None,
     }
 }
 pub(super) fn text(value: &Value) -> String {

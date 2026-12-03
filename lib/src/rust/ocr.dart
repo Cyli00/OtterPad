@@ -52,6 +52,9 @@ enum OcrStage {
 }
 
 class PaddleOptions {
+  /// 云端任务接口的模型名，例如 `PaddleOCR-VL-1.8`；只作为表单字段提交，
+  /// 不进入 `optionalPayload`。
+  final String model;
   final List<String> markdownIgnoreLabels;
   final bool useChartRecognition;
   final bool useDocOrientationClassify;
@@ -65,7 +68,11 @@ class PaddleOptions {
   final double repetitionPenalty;
   final double temperature;
 
+  /// 1.8 新增的版面形变矫正（PP-DocLayoutV4），默认关闭；1.6 不认这个参数。
+  final bool useLayoutDeform;
+
   const PaddleOptions({
+    required this.model,
     required this.markdownIgnoreLabels,
     required this.useChartRecognition,
     required this.useDocOrientationClassify,
@@ -78,10 +85,12 @@ class PaddleOptions {
     required this.layoutShapeMode,
     required this.repetitionPenalty,
     required this.temperature,
+    required this.useLayoutDeform,
   });
 
   @override
   int get hashCode =>
+      model.hashCode ^
       markdownIgnoreLabels.hashCode ^
       useChartRecognition.hashCode ^
       useDocOrientationClassify.hashCode ^
@@ -93,13 +102,15 @@ class PaddleOptions {
       layoutNms.hashCode ^
       layoutShapeMode.hashCode ^
       repetitionPenalty.hashCode ^
-      temperature.hashCode;
+      temperature.hashCode ^
+      useLayoutDeform.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PaddleOptions &&
           runtimeType == other.runtimeType &&
+          model == other.model &&
           markdownIgnoreLabels == other.markdownIgnoreLabels &&
           useChartRecognition == other.useChartRecognition &&
           useDocOrientationClassify == other.useDocOrientationClassify &&
@@ -111,7 +122,8 @@ class PaddleOptions {
           layoutNms == other.layoutNms &&
           layoutShapeMode == other.layoutShapeMode &&
           repetitionPenalty == other.repetitionPenalty &&
-          temperature == other.temperature;
+          temperature == other.temperature &&
+          useLayoutDeform == other.useLayoutDeform;
 }
 
 class Progress {

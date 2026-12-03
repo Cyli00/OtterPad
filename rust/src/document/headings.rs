@@ -1,5 +1,6 @@
-//! 标题分级：OCR 只标出“这是标题”，层级按编号体系、版面字号与首页大标题推断。
-use std::sync::LazyLock;
+//! 标题分级：服务商给出层级（PaddleOCR-VL 1.8 的标题重分级）时直接采用；
+//! 否则 OCR 只标出“这是标题”，层级按编号体系、版面字号与首页大标题推断。
+use std::{collections::BTreeMap, sync::LazyLock};
 
 use regex::Regex;
 
@@ -76,9 +77,45 @@ pub(crate) fn assign(blocks: &mut [Block]) {
             previous_letter = heading.letter;
         }
     }
-    for (i, level) in indices.into_iter().zip(levels(&headings)) {
+    let inferred = levels(&headings);
+    let provided: Vec<_> = indices.iter().map(|&i| blocks[i].source_level).collect();
+    for (i, level) in indices.into_iter().zip(merge(&inferred, &provided)) {
         blocks[i].heading_level = Some(level);
     }
+}
+
+/// 服务商层级优先：整体平移到最浅一级为 1，保持相对层次。个别没对上 Markdown 的
+/// 标题，按“推断层级 → 服务商层级”的多数对应换算，仍无对应时用推断层级。
+fn merge(inferred: &[u8], provided: &[Option<u8>]) -> Vec<u8> {
+    let Some(top) = provided.iter().flatten().min().copied() else {
+        return inferred.to_vec();
+    };
+    let shift = top.saturating_sub(1);
+    let mut votes: BTreeMap<u8, BTreeMap<u8, usize>> = BTreeMap::new();
+    for (guess, given) in inferred.iter().zip(provided) {
+        if let Some(given) = given {
+            *votes
+                .entry(*guess)
+                .or_default()
+                .entry(given - shift)
+                .or_default() += 1;
+        }
+    }
+    inferred
+        .iter()
+        .zip(provided)
+        .map(|(guess, given)| match given {
+            Some(given) => given - shift,
+            None => votes
+                .get(guess)
+                .and_then(|counts| {
+                    counts
+                        .iter()
+                        .max_by_key(|(level, count)| (**count, std::cmp::Reverse(**level)))
+                })
+                .map_or(*guess, |(level, _)| *level),
+        })
+        .collect()
 }
 
 fn levels(headings: &[Heading]) -> Vec<u8> {
@@ -301,5 +338,51 @@ mod tests {
             .map(|b| b.heading_level)
             .collect();
         assert_eq!(levels, vec![Some(1), Some(2)]);
+    }
+
+    #[test]
+    fn provider_levels_are_kept_when_saved_models_are_relevelled() {
+        let raw = json!([{"page_size":[1200,1600],
+        "markdown":{"text":"# Paper\n\n#### Deep note\n\n## Results\n"},
+        "prunedResult":{"parsing_res_list":[
+            {"block_id":"a","block_label":"doc_title","block_content":"Paper",
+             "block_bbox":[70.0,100.0,1100.0,130.0]},
+            {"block_id":"b","block_label":"paragraph_title","block_content":"Deep note",
+             "block_bbox":[70.0,200.0,1100.0,220.0]},
+            {"block_id":"c","block_label":"paragraph_title","block_content":"Results",
+             "block_bbox":[70.0,300.0,1100.0,320.0]},
+        ]}}]);
+        let model = DocumentModel::from_structure(&Structure::from_value(&raw).unwrap());
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(
+            directory.path().join("document.json"),
+            serde_json::to_vec(&model).unwrap(),
+        )
+        .unwrap();
+        let levels: Vec<_> = load(directory.path())
+            .unwrap()
+            .blocks
+            .iter()
+            .map(|b| b.heading_level)
+            .collect();
+        assert_eq!(levels, vec![Some(1), Some(4), Some(2)]);
+    }
+
+    #[test]
+    fn imported_markdown_keeps_its_heading_depths_on_reload() {
+        let model = DocumentModel::from_markdown("## Part\n\n#### Leaf\n\nBody");
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(
+            directory.path().join("document.json"),
+            serde_json::to_vec(&model).unwrap(),
+        )
+        .unwrap();
+        let levels: Vec<_> = load(directory.path())
+            .unwrap()
+            .blocks
+            .iter()
+            .filter_map(|b| b.heading_level)
+            .collect();
+        assert_eq!(levels, vec![1, 3]);
     }
 }

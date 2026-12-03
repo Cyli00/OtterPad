@@ -58,7 +58,13 @@ class AnchorRange {
 class Block {
   final String id;
   final BlockKind kind;
+
+  /// 阅读器使用的标题层级（1 最高），由 `headings::assign` 计算。
   final int? headingLevel;
+
+  /// 服务商给出的标题层级（Markdown `#` 层数，未归一）。PaddleOCR-VL 1.8 起
+  /// 由模型重分级给出；有值时优先于版面推断，供目录与跳转使用。
+  final int? sourceLevel;
   final String? sourceBlockId;
   final PlatformInt64? pageIndex;
   final List<TextRegion> sourceRegions;
@@ -74,6 +80,7 @@ class Block {
     required this.id,
     required this.kind,
     this.headingLevel,
+    this.sourceLevel,
     this.sourceBlockId,
     this.pageIndex,
     required this.sourceRegions,
@@ -91,6 +98,7 @@ class Block {
       id.hashCode ^
       kind.hashCode ^
       headingLevel.hashCode ^
+      sourceLevel.hashCode ^
       sourceBlockId.hashCode ^
       pageIndex.hashCode ^
       sourceRegions.hashCode ^
@@ -110,6 +118,7 @@ class Block {
           id == other.id &&
           kind == other.kind &&
           headingLevel == other.headingLevel &&
+          sourceLevel == other.sourceLevel &&
           sourceBlockId == other.sourceBlockId &&
           pageIndex == other.pageIndex &&
           sourceRegions == other.sourceRegions &&

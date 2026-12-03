@@ -84,7 +84,12 @@ pub struct InlineRun {
 pub struct Block {
     pub id: String,
     pub kind: BlockKind,
+    /// 阅读器使用的标题层级（1 最高），由 `headings::assign` 计算。
     pub heading_level: Option<u8>,
+    /// 服务商给出的标题层级（Markdown `#` 层数，未归一）。PaddleOCR-VL 1.8 起
+    /// 由模型重分级给出；有值时优先于版面推断，供目录与跳转使用。
+    #[serde(default)]
+    pub source_level: Option<u8>,
     pub source_block_id: Option<String>,
     pub page_index: Option<i64>,
     pub source_regions: Vec<TextRegion>,
@@ -141,6 +146,9 @@ impl DocumentModel {
                     make_block(remainder.as_deref().unwrap_or(&native.block_content), kind);
                 block.source_block_id = Some(native.block_id.clone());
                 block.page_index = Some(page.page_index);
+                if block.kind == BlockKind::Heading {
+                    block.source_level = native.heading_depth;
+                }
                 block.source_regions = if page.page_size.is_none() {
                     vec![]
                 } else if !native.text_regions.is_empty() {
@@ -267,6 +275,8 @@ impl DocumentModel {
                     depth -= 1;
                     if depth == 0 {
                         let mut block = make_block(markdown[start..range.end].trim(), kind.clone());
+                        // Markdown 的 `#` 层数就是作者给的层级，重新载入时不被推断覆盖。
+                        block.source_level = block.heading_level;
                         let key = revision(&format!("{:?}:{}", kind, block.text));
                         let count = occurrences.entry(key.clone()).or_default();
                         block.id = format!("{key}_{count}");
@@ -456,6 +466,7 @@ pub fn translated_block(source: &Block, markdown: &str) -> Block {
     let mut block = make_block(markdown, source.kind.clone());
     block.id = format!("{}#t", source.id);
     block.heading_level = source.heading_level;
+    block.source_level = source.source_level;
     block.page_index = source.page_index;
     block.source_block_id = source.source_block_id.clone();
     block

@@ -35,6 +35,10 @@ pub struct LayoutBlock {
     pub text_regions: Vec<TextRegion>,
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub source_data: Value,
+    /// 标题块在服务商 Markdown 里的 `#` 层数（1–6）。PaddleOCR-VL 1.8 的标题重分级
+    /// 只体现在 Markdown 中，这里按顺序把标题块与 Markdown 标题行对上后记下层数。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading_depth: Option<u8>,
 }
 
 impl LayoutBlock {
@@ -78,7 +82,80 @@ impl LayoutBlock {
                 .filter(|v| v.is_object())
                 .unwrap_or(raw)
                 .clone(),
+            heading_depth: raw["heading_depth"]
+                .as_u64()
+                .map(|depth| depth.clamp(1, 6) as u8)
+                // PaddleX 的 title_level 从 0 起（文档标题），Markdown 中为 level + 1 个 `#`。
+                .or_else(|| {
+                    raw["title_level"]
+                        .as_u64()
+                        .map(|level| (level + 1).clamp(1, 6) as u8)
+                }),
         })
+    }
+}
+
+pub fn is_title(label: &str) -> bool {
+    matches!(
+        label,
+        "doc_title" | "paragraph_title" | "title" | "section_title"
+    )
+}
+
+/// 比较标题文字时只看字母、数字与汉字：Markdown 会规整编号空格、去掉行尾句点、
+/// 加上强调符号，块内容则保持识别原样。
+fn heading_key(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// 页面 Markdown 里的 ATX 标题：(层数, 比较键)。代码围栏内的 `#` 行不算。
+fn markdown_headings(markdown: &str) -> Vec<(u8, String)> {
+    let mut fenced = false;
+    let mut headings = Vec::new();
+    for line in markdown.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fenced = !fenced;
+            continue;
+        }
+        if fenced || line.len() - trimmed.len() > 3 {
+            continue;
+        }
+        let depth = trimmed.chars().take_while(|c| *c == '#').count();
+        let rest = &trimmed[depth..];
+        if (1..=6).contains(&depth) && (rest.is_empty() || rest.starts_with([' ', '\t'])) {
+            let key = heading_key(rest.trim().trim_end_matches('#'));
+            if !key.is_empty() {
+                headings.push((depth as u8, key));
+            }
+        }
+    }
+    headings
+}
+
+impl StructurePage {
+    /// 按阅读顺序给标题块配上 Markdown 标题行的层数；已有层数的块不动，
+    /// 对不上的块留空，交给版面推断。
+    fn match_heading_depths(&mut self) {
+        let headings = markdown_headings(&self.markdown);
+        let mut cursor = 0;
+        for block in self
+            .blocks
+            .iter_mut()
+            .filter(|b| is_title(&b.block_label) && b.heading_depth.is_none())
+        {
+            let key = heading_key(&block.block_content);
+            if key.is_empty() {
+                continue;
+            }
+            if let Some(offset) = headings[cursor..].iter().position(|(_, k)| *k == key) {
+                block.heading_depth = Some(headings[cursor + offset].0);
+                cursor += offset + 1;
+            }
+        }
     }
 }
 
@@ -216,6 +293,9 @@ impl Structure {
             structure.mineru_regions();
         } else {
             structure.paddle_regions();
+            for page in &mut structure.pages {
+                page.match_heading_depths();
+            }
         }
         Ok(structure)
     }
