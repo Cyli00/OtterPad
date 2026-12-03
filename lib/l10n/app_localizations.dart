@@ -6913,13 +6913,13 @@ abstract class AppLocalizations {
   /// No description provided for @floatingBars.
   ///
   /// In en, this message translates to:
-  /// **'Floating glass bars'**
+  /// **'Floating bars'**
   String get floatingBars;
 
   /// No description provided for @floatingBarsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Bottom bars float above the content as frosted glass'**
+  /// **'Bottom bars float above the content as raised capsules'**
   String get floatingBarsDesc;
 
   /// No description provided for @chatEmptyTitle.

@@ -199,14 +199,14 @@ SegmentedButton 的项目样式：
 - 需要知道外观开关时读 `FolioLook.of(context)`：`style`、`ambient`、`floatingBars`。
 - 一级页面（文库、书架、设置及其嵌入的子页）的 Scaffold 背景用 `AmbientBackdrop.pageColor(context)`（嵌入子页直接透明），让 `AdaptiveScaffold` 铺的氛围光透出来；二级页面照常用 `cs.surface`。
 
-## 悬浮玻璃底栏
+## 悬浮底栏
 
 | 项 | 规范 |
 |---|---|
-| 开关 | 「通用设置 › 界面 › 悬浮玻璃栏」，`ThemeNotifier.setFloatingBars`；默认开 |
-| 面板 | `LiquidGlass`：模糊 22 + 饱和度 1.8 + 半透明着色（浅 58% / 深 52%）+ 左上亮、右下暗的渐变描边 + 双层投影；`radius` 为空时是胶囊 |
+| 开关 | 「通用设置 › 界面 › 悬浮底栏」，`ThemeNotifier.setFloatingBars`；默认开 |
+| 面板 | `FloatingSurface`：当前主题的 `surfaceContainerLowest` 实色 + `AppStroke` 细线 + `AppShadows.bar`，不做背景模糊；`radius` 为空时是胶囊 |
 | 切换 | 需要两种样式的栏用 `BarSurface`，关时退回 `surfaceContainerHigh` 实色 + 细线 |
-| 底部导航 | 开时 `AdaptiveScaffold` 设 `extendBody`，`AdaptiveBottomNavigation` 换成 `FloatingGlassNav`：每项 112 宽、64 高；透镜左右两条边各走一套弹簧，前缘 `kMotionSpatialFast`、后缘 `kMotionSpatialSteady`，移动时被拉长并略压扁 |
+| 底部导航 | 开时 `AdaptiveScaffold` 设 `extendBody`，`AdaptiveBottomNavigation` 换成 `FloatingNav`：每项 112 宽、64 高；`primaryContainer` 指示器左右两条边各走一套弹簧，前缘 `kMotionSpatialFast`、后缘 `kMotionSpatialSteady`，移动时被拉长并略压扁 |
 | 内容避让 | 悬浮时内容延伸到栏下：列表底部要加 `MediaQuery.paddingOf(context).bottom`，`SafeArea(bottom: false)` |
 | 阅读器 | 悬浮时底栏叠在内容上，随工具栏显隐滑出 96px 并淡出，隐藏时 `IgnorePointer` |
 
@@ -222,6 +222,6 @@ SegmentedButton 的项目样式：
 | 气泡 | 用户：`primaryContainer → tertiaryContainer` 渐变，28 圆角、右下角收成 6，文字 `onSurface`，最大宽 86%；助手：无底色，顶部一枚 20 的光球 |
 | 新消息 | `_MessageEntrance` 弹簧（stiffness 420、damping 28）上滑 + 放大，用户消息从右侧进；正在流式输出的那条不做入场 |
 | 思考中 | 22 的光球（thinking）+ `ShimmerText` 流光「正在思考」 |
-| 输入框 | 28 圆角浮起胶囊：悬浮玻璃开时为 `LiquidGlass`，关时为纸色 + `AppShadows.bar`；输入框自身无边框。发送中外圈 `AuroraRing`：沿连续曲率圆角旋转的三色扫光 + 外晕；发送键是主题色→第三色渐变圆，发送中换成 errorContainer 停止键 |
+| 输入框 | 28 圆角浮起胶囊：悬浮底栏开时为 `FloatingSurface`，关时为 `surfaceContainerLow` + 细线 + `AppShadows.bar`；输入框自身无边框。发送中外圈 `AuroraRing`：沿连续曲率圆角旋转的三色扫光 + 外晕；发送键是主题色→第三色渐变圆，发送中换成 errorContainer 停止键 |
 | 宽屏 | 对话与输入框最大宽 760，居中 |
 | 减少动效 | 光球、流光、极光在 `MediaQuery.disableAnimations` 时都停住 |

@@ -49,7 +49,7 @@ class AdaptiveScaffold extends StatelessWidget {
         !showRail &&
         !hideBottomNavigation;
     return Scaffold(
-      // 悬浮玻璃底栏要透出下面的内容
+      // 悬浮底栏两侧要露出下面的内容
       extendBody: floating,
       backgroundColor: Colors.transparent,
       body: AmbientBackdrop(

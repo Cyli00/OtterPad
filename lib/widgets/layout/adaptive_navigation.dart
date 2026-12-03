@@ -6,7 +6,7 @@ import '../../services/haptics.dart';
 import '../tactile_press.dart';
 import '../../core/design_tokens.dart';
 import '../../core/folio_look.dart';
-import '../glass/liquid_glass.dart';
+import '../floating_surface.dart';
 
 /// 导航目标项配置
 class AdaptiveDestination {
@@ -339,7 +339,7 @@ class AdaptiveBottomNavigation extends StatelessWidget {
         NavigationDestinationLabelBehavior.alwaysShow;
     final cs = Theme.of(context).colorScheme;
     if (FolioLook.of(context).floatingBars) {
-      return FloatingGlassNav(
+      return FloatingNav(
         selectedIndex: selectedIndex,
         onDestinationSelected: onDestinationSelected,
         destinations: destinations,
@@ -377,10 +377,10 @@ class AdaptiveBottomNavigation extends StatelessWidget {
   }
 }
 
-/// 悬浮玻璃底栏：一枚胶囊浮在内容上方，选中项下面是一片会「流动」的
-/// 液态透镜——前沿用快弹簧、后沿用慢弹簧，切换时透镜先被拉长再收拢。
-class FloatingGlassNav extends StatefulWidget {
-  const FloatingGlassNav({
+/// 悬浮底栏：一枚纸色胶囊浮在内容上方，选中项下面是一片会「流动」的
+/// 胶囊指示器——前沿用快弹簧、后沿用慢弹簧，切换时先被拉长再收拢。
+class FloatingNav extends StatefulWidget {
+  const FloatingNav({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
@@ -395,16 +395,16 @@ class FloatingGlassNav extends StatefulWidget {
   static const double barHeight = 64;
 
   @override
-  State<FloatingGlassNav> createState() => _FloatingGlassNavState();
+  State<FloatingNav> createState() => _FloatingNavState();
 }
 
-class _FloatingGlassNavState extends State<FloatingGlassNav> {
+class _FloatingNavState extends State<FloatingNav> {
   static const double _itemWidth = 112;
   static const double _inset = 6;
   bool _movingRight = true;
 
   @override
-  void didUpdateWidget(FloatingGlassNav old) {
+  void didUpdateWidget(FloatingNav old) {
     super.didUpdateWidget(old);
     if (old.selectedIndex != widget.selectedIndex) {
       _movingRight = widget.selectedIndex > old.selectedIndex;
@@ -427,11 +427,11 @@ class _FloatingGlassNavState extends State<FloatingGlassNav> {
         heightFactor: 1,
         child: Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: LiquidGlass(
+          child: FloatingSurface(
             padding: const EdgeInsets.all(_inset),
             child: SizedBox(
               width: _itemWidth * n,
-              height: FloatingGlassNav.barHeight - _inset * 2,
+              height: FloatingNav.barHeight - _inset * 2,
               child: Stack(
                 children: [
                   SingleMotionBuilder(
@@ -454,24 +454,7 @@ class _FloatingGlassNavState extends State<FloatingGlassNav> {
                           child: DecoratedBox(
                             decoration: ShapeDecoration(
                               shape: const StadiumBorder(),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color.alphaBlend(
-                                    Colors.white.withValues(alpha: .22),
-                                    cs.primaryContainer,
-                                  ),
-                                  cs.primaryContainer,
-                                ],
-                              ),
-                              shadows: [
-                                BoxShadow(
-                                  color: cs.primary.withValues(alpha: .18),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                              color: cs.primaryContainer,
                             ),
                           ),
                         );
@@ -481,7 +464,7 @@ class _FloatingGlassNavState extends State<FloatingGlassNav> {
                   Row(
                     children: [
                       for (var k = 0; k < n; k++)
-                        _GlassNavItem(
+                        _FloatingNavItem(
                           width: _itemWidth,
                           destination: widget.destinations[k],
                           selected: k == i,
@@ -502,8 +485,8 @@ class _FloatingGlassNavState extends State<FloatingGlassNav> {
   }
 }
 
-class _GlassNavItem extends StatelessWidget {
-  const _GlassNavItem({
+class _FloatingNavItem extends StatelessWidget {
+  const _FloatingNavItem({
     required this.width,
     required this.destination,
     required this.selected,

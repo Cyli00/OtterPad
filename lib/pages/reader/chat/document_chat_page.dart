@@ -31,7 +31,7 @@ import '../../../widgets/app_dialog.dart';
 import '../../../widgets/tactile_press.dart';
 import '../../../core/folio_look.dart';
 import '../../../widgets/ai_orb.dart';
-import '../../../widgets/glass/liquid_glass.dart';
+import '../../../widgets/floating_surface.dart';
 import '../../../widgets/staggered_entrance.dart';
 import 'chat_markdown.dart';
 import 'chat_activity_view.dart';
@@ -718,7 +718,7 @@ class _DocumentChatPageState extends ConsumerState<DocumentChatPage> {
     );
   }
 
-  /// 页面主体：顶部一层主题色柔光；悬浮玻璃打开时输入框浮在消息上方，
+  /// 页面主体：顶部一层主题色柔光；悬浮底栏打开时输入框浮在消息上方，
   /// 关闭时输入框与消息上下排列。
   Widget _buildBody(
     ThemeData theme,
@@ -1518,7 +1518,7 @@ class _DocumentChatPageState extends ConsumerState<DocumentChatPage> {
       ],
     );
 
-    // 输入框是一枚浮起的大圆角胶囊：悬浮玻璃打开时是玻璃，关闭时是实色；
+    // 输入框是一枚浮起的大圆角胶囊：悬浮底栏打开时浮在对话上，关闭时贴底；
     // 宽屏上收在阅读宽度内居中。
     return SafeArea(
       top: false,
@@ -1549,7 +1549,11 @@ class _DocumentChatPageState extends ConsumerState<DocumentChatPage> {
   }) {
     const padding = EdgeInsets.fromLTRB(10, 6, 8, 8);
     final body = FolioLook.of(context).floatingBars
-        ? LiquidGlass(radius: _composerRadius, padding: padding, child: child)
+        ? FloatingSurface(
+            radius: _composerRadius,
+            padding: padding,
+            child: child,
+          )
         : DecoratedBox(
             decoration: ShapeDecoration(
               color: cs.surfaceContainerLow,

@@ -819,7 +819,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       windowWidth,
     );
 
-    // 悬浮玻璃栏打开时，底栏叠在正文上方而不是占一行
+    // 悬浮底栏打开时，底栏叠在正文上方而不是占一行
     final floatBar = FolioLook.of(context).floatingBars;
     Widget readerBar() => ReaderBottomBar(
       readerSettings: settings,

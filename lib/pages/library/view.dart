@@ -212,7 +212,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       sourceContext: 'library',
       child: Scaffold(
         backgroundColor: AmbientBackdrop.pageColor(context),
-        // 底部不让：列表一直滚到悬浮玻璃底栏下面，末尾再补出底栏的高度
+        // 底部不让：列表一直滚到悬浮底栏下面，末尾再补出底栏的高度
         body: SafeArea(
           bottom: false,
           child: Column(
