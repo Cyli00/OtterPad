@@ -101,10 +101,10 @@ Future<void> main(List<String> args) async {
     ]);
     final extraction = await backend.extractDocument(document: 'paper', taskId: 'ocr',
         provider: ExtractionProvider.paddle(url: 'http://127.0.0.1:${server.port}',
-            options: const PaddleOptions(markdownIgnoreLabels: [], useChartRecognition: false,
+            options: const PaddleOptions(model: 'PaddleOCR-VL-1.8', markdownIgnoreLabels: [], useChartRecognition: false,
                 useDocOrientationClassify: false, useDocUnwarping: false, useSealRecognition: false,
                 useOcrForImageBlock: false, mergeTables: true, restructurePages: true, layoutNms: true,
-                layoutShapeMode: 'auto', repetitionPenalty: 1, temperature: 0))).toList();
+                layoutShapeMode: 'auto', repetitionPenalty: 1, temperature: 0, useLayoutDeform: false))).toList();
     await requestWork;
     stdout.writeln('FFI OCR HTTP and publication completed.');
     require(extraction.whereType<ExtractionEvent_Published>().single.documentId == 'paper',
