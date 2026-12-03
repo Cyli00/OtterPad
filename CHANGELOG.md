@@ -2,6 +2,30 @@
 
 每个版本用 `<!-- release:en -->` 与 `<!-- release:zh -->` 分成英文、中文两段。`scripts/prepare_release.sh` 会把英文安装包放在这两段之前。
 
+## [0.2.2]
+
+<!-- release:en -->
+
+### Changed
+
+- Upgrading from 0.1.x links your files instead of copying them, so the upgrade no longer needs about twice your library's disk space.
+- Floating bars (bottom navigation, reader bottom bar and toolbar, Ask AI composer) use a solid surface instead of a blurred glass effect. The setting is now called "Floating bars".
+
+### Fixed
+
+- If an earlier upgrade left duplicate copies of your 0.1.x files, they are removed on the next start. Only a duplicate with the same size as the copy in your library is removed; your 0.1.x files that are linked are kept.
+
+<!-- release:zh -->
+
+### 变更
+
+- 从 0.1.x 升级时改为链接文件而不是复制，升级不再需要约两倍的文献库磁盘空间。
+- 悬浮底栏（底部导航、阅读器底栏与工具栏、问 AI 输入框）改用实心表面，不再使用模糊玻璃效果。设置项改名为「悬浮底栏」。
+
+### 修复
+
+- 早前升级留下的 0.1.x 文件重复副本，会在下次启动时清理。只有与文献库中大小相同的副本会被删除；已链接的 0.1.x 文件保留。
+
 ## [0.2.1]
 
 <!-- release:en -->
