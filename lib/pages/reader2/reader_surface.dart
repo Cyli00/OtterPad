@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models/book/highlight.dart';
 import '../../services/haptics.dart';
@@ -107,6 +108,9 @@ class ReaderSurfaceState extends State<ReaderSurface> {
   /// 滚动模式下视口顶部那一行已滚过的比例，见 [ReaderLayout.anchorAtScroll]。
   double _lineFraction = 0;
   DateTime _lastWheelTurn = DateTime(0);
+
+  /// 鼠标停在链接上时显示手形光标。
+  bool _hoveringLink = false;
 
   ReaderController get _controller => widget.controller;
 
@@ -477,10 +481,64 @@ class ReaderSurfaceState extends State<ReaderSurface> {
     );
   }
 
+  /// 指针正下方的链接。只认落在链接文字框里的点，不像 [_locate] 那样吸附到最近的文字。
+  String? _linkAt(Offset global) {
+    for (final target in _targets) {
+      final rect = target.globalRect;
+      final paragraph = target.paragraph;
+      if (rect == null || paragraph == null || !rect.contains(global)) {
+        continue;
+      }
+      final item = target.widget.item;
+      final map = item.map!;
+      final local = paragraph.globalToLocal(global);
+      final offset = map.toText(paragraph.getPositionForOffset(local).offset);
+      var start = 0;
+      for (final run in _controller.model.blocks[item.blockIndex].runs) {
+        final end = start + run.text.length;
+        final link = run.link;
+        if (link != null && offset >= start && offset <= end) {
+          final boxes = paragraph.getBoxesForSelection(
+            TextSelection(
+              baseOffset: map.toPainter(start),
+              extentOffset: map.toPainter(end),
+            ),
+          );
+          if (boxes.any((b) => b.toRect().inflate(2).contains(local))) {
+            return link;
+          }
+        }
+        start = end;
+      }
+      return null;
+    }
+    return null;
+  }
+
+  /// 文献里的链接交给系统浏览器或邮件应用；其他协议不打开。
+  void _openLink(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !{'http', 'https', 'mailto'}.contains(uri.scheme)) {
+      return;
+    }
+    Haptics.soft();
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  void _onHover(PointerHoverEvent event) {
+    final hovering = _linkAt(event.position) != null;
+    if (hovering != _hoveringLink) setState(() => _hoveringLink = hovering);
+  }
+
   void _onTapUp(TapUpDetails details) {
     if (_menu != null || _controller.hasSelection) {
       _closeMenu();
       _controller.clearSelection();
+      return;
+    }
+    final link = _linkAt(details.globalPosition);
+    if (link != null) {
+      _openLink(link);
       return;
     }
     final location = _locate(details.globalPosition);
@@ -769,13 +827,20 @@ class ReaderSurfaceState extends State<ReaderSurface> {
         if (_restorePending) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _restore());
         }
-        return RawGestureDetector(
-          gestures: _gestures,
-          behavior: HitTestBehavior.translucent,
-          child: switch (_controller.mode) {
-            ReaderMode.scroll => _scrollView(layout),
-            ReaderMode.paged => _pagedView(layout),
+        return MouseRegion(
+          cursor: _hoveringLink ? SystemMouseCursors.click : MouseCursor.defer,
+          onHover: _onHover,
+          onExit: (_) {
+            if (_hoveringLink) setState(() => _hoveringLink = false);
           },
+          child: RawGestureDetector(
+            gestures: _gestures,
+            behavior: HitTestBehavior.translucent,
+            child: switch (_controller.mode) {
+              ReaderMode.scroll => _scrollView(layout),
+              ReaderMode.paged => _pagedView(layout),
+            },
+          ),
         );
       },
     );

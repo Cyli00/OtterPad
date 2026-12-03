@@ -28,6 +28,12 @@ class DocExtractApiNotifier extends StateNotifier<DocExtractApiState> {
     );
     final paddleApiKey = CredentialVault.read(_paddleApiKeyKey);
     final mineruApiKey = CredentialVault.read(_mineruApiKeyKey);
+    final storedModel = box.get('${_prefix}paddleModel') as String?;
+    final paddleModel = kPaddleModels.contains(storedModel)
+        ? storedModel!
+        : kPaddleModelLatest;
+    final useLayoutDeform =
+        box.get('${_prefix}useLayoutDeform', defaultValue: false) as bool;
     final useChartRecognition =
         box.get('${_prefix}useChartRecognition', defaultValue: false) as bool;
     final useDocOrientationClassify =
@@ -70,6 +76,8 @@ class DocExtractApiNotifier extends StateNotifier<DocExtractApiState> {
       provider: provider,
       paddleApiKey: paddleApiKey,
       mineruApiKey: mineruApiKey,
+      paddleModel: paddleModel,
+      useLayoutDeform: useLayoutDeform,
       useChartRecognition: useChartRecognition,
       useDocOrientationClassify: useDocOrientationClassify,
       useDocUnwarping: useDocUnwarping,
@@ -114,6 +122,8 @@ class DocExtractApiNotifier extends StateNotifier<DocExtractApiState> {
 
   Future<void> setBool(String field, bool value) async {
     switch (field) {
+      case 'useLayoutDeform':
+        state = state.copyWith(useLayoutDeform: value);
       case 'useChartRecognition':
         state = state.copyWith(useChartRecognition: value);
       case 'useDocOrientationClassify':
@@ -152,6 +162,8 @@ class DocExtractApiNotifier extends StateNotifier<DocExtractApiState> {
 
   Future<void> setString(String field, String value) async {
     switch (field) {
+      case 'paddleModel':
+        state = state.copyWith(paddleModel: value);
       case 'layoutShapeMode':
         state = state.copyWith(layoutShapeMode: value);
       case 'mineruLanguage':

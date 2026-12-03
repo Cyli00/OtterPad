@@ -49,6 +49,11 @@ extension DocExtractProviderExt on DocExtractProvider {
       : DocExtractProvider.paddle;
 }
 
+/// PaddleOCR-VL 模型。默认用最新的 1.8；云端暂未开放时由提取流程自动改用 1.6。
+const kPaddleModelLatest = 'PaddleOCR-VL-1.8';
+const kPaddleModelPrevious = 'PaddleOCR-VL-1.6';
+const kPaddleModels = [kPaddleModelLatest, kPaddleModelPrevious];
+
 /// 所有可选的 Markdown 忽略标签
 const kAllIgnoreLabels = [
   'header',
@@ -82,6 +87,11 @@ class DocExtractApiState {
   final String mineruApiKey;
 
   // ── PaddleOCR 提取选项 ──
+  /// PaddleOCR-VL 模型名，见 [kPaddleModels]。
+  final String paddleModel;
+
+  /// 1.8 的版面形变矫正；1.6 不支持，提交时自动去掉。
+  final bool useLayoutDeform;
   final bool useChartRecognition;
   final bool useDocOrientationClassify;
   final bool useDocUnwarping;
@@ -110,6 +120,9 @@ class DocExtractApiState {
     DocExtractProvider.mineru => mineruApiKey,
   };
 
+  /// 是否选了 1.8（1.8 专属参数只在此时显示）。
+  bool get isPaddleV18 => paddleModel == kPaddleModelLatest;
+
   /// 当前提供商是否已配置 token
   bool get isConfigured => apiKey.isNotEmpty;
 
@@ -117,6 +130,8 @@ class DocExtractApiState {
     this.provider = DocExtractProvider.paddle,
     this.paddleApiKey = '',
     this.mineruApiKey = '',
+    this.paddleModel = kPaddleModelLatest,
+    this.useLayoutDeform = false,
     this.useChartRecognition = false,
     this.useDocOrientationClassify = false,
     this.useDocUnwarping = false,
@@ -140,6 +155,8 @@ class DocExtractApiState {
     DocExtractProvider? provider,
     String? paddleApiKey,
     String? mineruApiKey,
+    String? paddleModel,
+    bool? useLayoutDeform,
     bool? useChartRecognition,
     bool? useDocOrientationClassify,
     bool? useDocUnwarping,
@@ -161,6 +178,8 @@ class DocExtractApiState {
     provider: provider ?? this.provider,
     paddleApiKey: paddleApiKey ?? this.paddleApiKey,
     mineruApiKey: mineruApiKey ?? this.mineruApiKey,
+    paddleModel: paddleModel ?? this.paddleModel,
+    useLayoutDeform: useLayoutDeform ?? this.useLayoutDeform,
     useChartRecognition: useChartRecognition ?? this.useChartRecognition,
     useDocOrientationClassify:
         useDocOrientationClassify ?? this.useDocOrientationClassify,

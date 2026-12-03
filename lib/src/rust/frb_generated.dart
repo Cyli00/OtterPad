@@ -4990,22 +4990,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Block dco_decode_block(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return Block(
       id: dco_decode_String(arr[0]),
       kind: dco_decode_block_kind(arr[1]),
       headingLevel: dco_decode_opt_box_autoadd_u_8(arr[2]),
-      sourceBlockId: dco_decode_opt_String(arr[3]),
-      pageIndex: dco_decode_opt_box_autoadd_i_64(arr[4]),
-      sourceRegions: dco_decode_list_text_region(arr[5]),
-      markdown: dco_decode_String(arr[6]),
-      text: dco_decode_String(arr[7]),
-      revision: dco_decode_String(arr[8]),
-      runs: dco_decode_list_inline_run(arr[9]),
-      image: dco_decode_opt_String(arr[10]),
-      ownerId: dco_decode_opt_String(arr[11]),
-      table: dco_decode_opt_box_autoadd_table(arr[12]),
+      sourceLevel: dco_decode_opt_box_autoadd_u_8(arr[3]),
+      sourceBlockId: dco_decode_opt_String(arr[4]),
+      pageIndex: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      sourceRegions: dco_decode_list_text_region(arr[6]),
+      markdown: dco_decode_String(arr[7]),
+      text: dco_decode_String(arr[8]),
+      revision: dco_decode_String(arr[9]),
+      runs: dco_decode_list_inline_run(arr[10]),
+      image: dco_decode_opt_String(arr[11]),
+      ownerId: dco_decode_opt_String(arr[12]),
+      table: dco_decode_opt_box_autoadd_table(arr[13]),
     );
   }
 
@@ -6760,21 +6761,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PaddleOptions dco_decode_paddle_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return PaddleOptions(
-      markdownIgnoreLabels: dco_decode_list_String(arr[0]),
-      useChartRecognition: dco_decode_bool(arr[1]),
-      useDocOrientationClassify: dco_decode_bool(arr[2]),
-      useDocUnwarping: dco_decode_bool(arr[3]),
-      useSealRecognition: dco_decode_bool(arr[4]),
-      useOcrForImageBlock: dco_decode_bool(arr[5]),
-      mergeTables: dco_decode_bool(arr[6]),
-      restructurePages: dco_decode_bool(arr[7]),
-      layoutNms: dco_decode_bool(arr[8]),
-      layoutShapeMode: dco_decode_String(arr[9]),
-      repetitionPenalty: dco_decode_f_64(arr[10]),
-      temperature: dco_decode_f_64(arr[11]),
+      model: dco_decode_String(arr[0]),
+      markdownIgnoreLabels: dco_decode_list_String(arr[1]),
+      useChartRecognition: dco_decode_bool(arr[2]),
+      useDocOrientationClassify: dco_decode_bool(arr[3]),
+      useDocUnwarping: dco_decode_bool(arr[4]),
+      useSealRecognition: dco_decode_bool(arr[5]),
+      useOcrForImageBlock: dco_decode_bool(arr[6]),
+      mergeTables: dco_decode_bool(arr[7]),
+      restructurePages: dco_decode_bool(arr[8]),
+      layoutNms: dco_decode_bool(arr[9]),
+      layoutShapeMode: dco_decode_String(arr[10]),
+      repetitionPenalty: dco_decode_f_64(arr[11]),
+      temperature: dco_decode_f_64(arr[12]),
+      useLayoutDeform: dco_decode_bool(arr[13]),
     );
   }
 
@@ -8174,6 +8177,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_String(deserializer);
     var var_kind = sse_decode_block_kind(deserializer);
     var var_headingLevel = sse_decode_opt_box_autoadd_u_8(deserializer);
+    var var_sourceLevel = sse_decode_opt_box_autoadd_u_8(deserializer);
     var var_sourceBlockId = sse_decode_opt_String(deserializer);
     var var_pageIndex = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_sourceRegions = sse_decode_list_text_region(deserializer);
@@ -8188,6 +8192,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       id: var_id,
       kind: var_kind,
       headingLevel: var_headingLevel,
+      sourceLevel: var_sourceLevel,
       sourceBlockId: var_sourceBlockId,
       pageIndex: var_pageIndex,
       sourceRegions: var_sourceRegions,
@@ -10615,6 +10620,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   PaddleOptions sse_decode_paddle_options(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_model = sse_decode_String(deserializer);
     var var_markdownIgnoreLabels = sse_decode_list_String(deserializer);
     var var_useChartRecognition = sse_decode_bool(deserializer);
     var var_useDocOrientationClassify = sse_decode_bool(deserializer);
@@ -10627,7 +10633,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_layoutShapeMode = sse_decode_String(deserializer);
     var var_repetitionPenalty = sse_decode_f_64(deserializer);
     var var_temperature = sse_decode_f_64(deserializer);
+    var var_useLayoutDeform = sse_decode_bool(deserializer);
     return PaddleOptions(
+      model: var_model,
       markdownIgnoreLabels: var_markdownIgnoreLabels,
       useChartRecognition: var_useChartRecognition,
       useDocOrientationClassify: var_useDocOrientationClassify,
@@ -10640,6 +10648,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       layoutShapeMode: var_layoutShapeMode,
       repetitionPenalty: var_repetitionPenalty,
       temperature: var_temperature,
+      useLayoutDeform: var_useLayoutDeform,
     );
   }
 
@@ -12183,6 +12192,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.id, serializer);
     sse_encode_block_kind(self.kind, serializer);
     sse_encode_opt_box_autoadd_u_8(self.headingLevel, serializer);
+    sse_encode_opt_box_autoadd_u_8(self.sourceLevel, serializer);
     sse_encode_opt_String(self.sourceBlockId, serializer);
     sse_encode_opt_box_autoadd_i_64(self.pageIndex, serializer);
     sse_encode_list_text_region(self.sourceRegions, serializer);
@@ -14395,6 +14405,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_paddle_options(PaddleOptions self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.model, serializer);
     sse_encode_list_String(self.markdownIgnoreLabels, serializer);
     sse_encode_bool(self.useChartRecognition, serializer);
     sse_encode_bool(self.useDocOrientationClassify, serializer);
@@ -14407,6 +14418,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.layoutShapeMode, serializer);
     sse_encode_f_64(self.repetitionPenalty, serializer);
     sse_encode_f_64(self.temperature, serializer);
+    sse_encode_bool(self.useLayoutDeform, serializer);
   }
 
   @protected

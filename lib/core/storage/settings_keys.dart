@@ -129,6 +129,8 @@ class SettingsKeys {
   /// （注：DocExtractApiNotifier 的 setBool/setDouble/setString 仍按字段名
   /// 入参，调用点传字段名字面量——那是字段标识符模式，非本表管辖范围。）
   static const docExtractFields = <String>[
+    'paddleModel',
+    'useLayoutDeform',
     'useChartRecognition',
     'useDocOrientationClassify',
     'useDocUnwarping',

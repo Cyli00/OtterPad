@@ -533,3 +533,86 @@ async fn mineru_document_uploads_each_page_range_and_waits_for_all() {
     assert_eq!(body["files"][1]["page_ranges"], "201-250");
     assert_eq!(body["files"][1]["data_id"], "doc_c1");
 }
+
+/// 默认请求 PaddleOCR-VL 1.8；云端回“模型不存在”时改用 1.6 重提一次，
+/// 并去掉 1.6 不认识的 1.8 参数。
+#[tokio::test]
+async fn paddle_job_requests_v18_and_falls_back_to_v16_when_the_cloud_lacks_it() {
+    let root = tempdir().unwrap();
+    let pdf = root.path().join("source.pdf");
+    tokio::fs::write(&pdf, include_bytes!("fixtures/two_pages.pdf"))
+        .await
+        .unwrap();
+    let (base, requests) = server(|base| vec![
+        json!({"code":10007,"msg":"model not found"}).to_string().into_bytes(),
+        json!({"code":0,"data":{"jobId":"job-1"}}).to_string().into_bytes(),
+        json!({"code":0,"data":{"state":"done","resultUrl":{"jsonUrl":format!("{base}/result.jsonl")}}}).to_string().into_bytes(),
+        json!({"result":{"layoutParsingResults":[{"page_size":[600,800],"prunedResult":{"parsing_res_list":[{"block_id":0,"block_label":"text","block_content":"Body","block_bbox":[1,2,300,40]}]},"markdown":{"text":"Body","images":{}}}]}}).to_string().into_bytes(),
+    ]).await;
+    let mut client = OcrClient::new(network::client(Some(""), false).unwrap());
+    client.poll_interval = Duration::from_millis(1);
+    let options = PaddleOptions {
+        use_layout_deform: true,
+        ..PaddleOptions::default()
+    };
+    assert_eq!(options.model, ocr::PADDLE_MODEL_LATEST);
+    let output = client
+        .paddle_job(
+            &pdf,
+            &format!("{base}/jobs"),
+            "local-job-key",
+            &options,
+            None,
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await
+        .unwrap();
+    assert_eq!(output.raw_markdown, "Body");
+    let requests = requests.await.unwrap();
+    let field = |body: &[u8], name: &str| {
+        let text = String::from_utf8_lossy(body);
+        let marker = format!("name=\"{name}\"\r\n\r\n");
+        let start = text.find(&marker).unwrap() + marker.len();
+        text[start..].split("\r\n").next().unwrap().to_owned()
+    };
+    assert_eq!(field(&requests[0].body, "model"), "PaddleOCR-VL-1.8");
+    let first: Value = serde_json::from_str(&field(&requests[0].body, "optionalPayload")).unwrap();
+    assert_eq!(first["useLayoutDeform"], true);
+    assert!(first.get("model").is_none());
+    assert_eq!(field(&requests[1].body, "model"), "PaddleOCR-VL-1.6");
+    let second: Value = serde_json::from_str(&field(&requests[1].body, "optionalPayload")).unwrap();
+    assert!(second.get("useLayoutDeform").is_none());
+    assert_eq!(second["relevelTitles"], true);
+}
+
+/// 明确选了 1.6 时不再回退，原样报错。
+#[tokio::test]
+async fn paddle_job_on_v16_does_not_retry_a_rejected_model() {
+    let root = tempdir().unwrap();
+    let pdf = root.path().join("source.pdf");
+    tokio::fs::write(&pdf, include_bytes!("fixtures/two_pages.pdf"))
+        .await
+        .unwrap();
+    let (base, requests) = server(|_| vec![json!({"code":10007}).to_string().into_bytes()]).await;
+    let client = OcrClient::new(network::client(Some(""), false).unwrap());
+    let options = PaddleOptions {
+        model: ocr::PADDLE_MODEL_FALLBACK.into(),
+        ..PaddleOptions::default()
+    };
+    let error = client
+        .paddle_job(
+            &pdf,
+            &base,
+            "local-key",
+            &options,
+            None,
+            &CancellationToken::new(),
+            |_| {},
+        )
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(error.code, ErrorCode::Remote);
+    assert_eq!(requests.await.unwrap().len(), 1);
+}

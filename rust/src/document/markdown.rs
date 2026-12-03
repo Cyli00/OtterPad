@@ -12,6 +12,10 @@ pub(super) fn options() -> Options {
 // pulldown-cmark 不把 `$ x $` 当公式，OCR 结果却常带内侧空格；与 0.1.x 一样先收紧再解析。
 // `$$` 先行匹配并原样保留：显示公式本身允许内侧空格，也避免把两个显示公式之间的正文当成行内公式。
 static INLINE_MATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\$\$|\$([^$\n]+)\$").unwrap());
+/// 正文里裸露的网址：OCR 很少给出 Markdown 链接，论文里的 URL 多是纯文本。
+static BARE_URL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?:https?://|www\.)[^\s<>\[\]{}\x22'`，。；：！？、（）《》“”‘’]+").unwrap()
+});
 static LIST_MARKER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[ \t]*(\d{1,9}[.)]|[-+*])").unwrap());
 
@@ -75,6 +79,10 @@ pub fn inline_runs(markdown: &str) -> Vec<InlineRun> {
                 image_depth -= 1;
                 continue;
             }
+            Event::Text(text) if style.link.is_none() && image_depth == 0 => {
+                push_linked(&mut runs, &run, &text);
+                continue;
+            }
             Event::Text(text) => run.text = text.into_string(),
             Event::Code(text) => {
                 run.text = text.into_string();
@@ -106,6 +114,49 @@ pub fn inline_runs(markdown: &str) -> Vec<InlineRun> {
     runs
 }
 
+/// 把文本拆成普通 run 与网址 run；网址末尾的句读不算进链接。
+fn push_linked(runs: &mut Vec<InlineRun>, style: &InlineRun, text: &str) {
+    let mut cursor = 0;
+    for found in BARE_URL.find_iter(text) {
+        let url = found
+            .as_str()
+            .trim_end_matches(['.', ',', ';', ':', '!', '?', ')', ']']);
+        // 只有 `www.` 或协议头、没有主机名的不算链接。
+        let host = url
+            .split_once("://")
+            .map_or(url, |(_, rest)| rest)
+            .trim_start_matches("www.")
+            .trim_start_matches("WWW.");
+        if !host.contains('.') && !url.contains("://") || host.is_empty() {
+            continue;
+        }
+        let start = found.start();
+        if start > cursor {
+            runs.push(InlineRun {
+                text: text[cursor..start].to_owned(),
+                ..style.clone()
+            });
+        }
+        let target = if url.contains("://") {
+            url.to_owned()
+        } else {
+            format!("https://{url}")
+        };
+        runs.push(InlineRun {
+            text: url.to_owned(),
+            link: Some(target),
+            ..style.clone()
+        });
+        cursor = start + url.len();
+    }
+    if cursor < text.len() {
+        runs.push(InlineRun {
+            text: text[cursor..].to_owned(),
+            ..style.clone()
+        });
+    }
+}
+
 pub fn plain_text(markdown: &str) -> String {
     inline_runs(markdown)
         .iter()
@@ -131,13 +182,47 @@ pub(super) fn classify(native: &LayoutBlock) -> BlockKind {
         "formula" | "equation" | "display_formula" | "interline_equation" => BlockKind::Equation,
         "list" => BlockKind::List,
         "quote" | "blockquote" => BlockKind::Quote,
-        "code" => BlockKind::Code,
+        // PP-DocLayoutV4 把伪代码、程序清单标为 algorithm。
+        "code" | "algorithm" => BlockKind::Code,
         _ => BlockKind::Paragraph,
     }
 }
 
+/// 代码块原样保留缩进与符号：去掉可能的围栏后整段作为一个代码 run，
+/// 不再按 Markdown 解析（否则 `*`、`_`、行首 `#` 会被吃掉）。
+fn code_runs(markdown: &str) -> Vec<InlineRun> {
+    let trimmed = markdown.trim_matches('\n');
+    let fence = ["```", "~~~"]
+        .into_iter()
+        .find(|f| trimmed.trim_start().starts_with(f));
+    let body = match fence {
+        Some(fence) => {
+            let inner = trimmed.trim_start();
+            let inner = inner.split_once('\n').map_or("", |(_, rest)| rest);
+            let inner = inner.trim_end();
+            inner
+                .strip_suffix(fence)
+                .unwrap_or(inner)
+                .trim_end_matches('\n')
+        }
+        None => trimmed.trim_end(),
+    };
+    if body.trim().is_empty() {
+        return vec![];
+    }
+    // 与 Markdown 围栏代码一致：整块已是代码样式，run 不再标行内代码，避免双重底色。
+    vec![InlineRun {
+        text: body.to_owned(),
+        ..InlineRun::default()
+    }]
+}
+
 pub(super) fn make_block(markdown: &str, kind: BlockKind) -> Block {
-    let mut runs = inline_runs(markdown);
+    let mut runs = if kind == BlockKind::Code {
+        code_runs(markdown)
+    } else {
+        inline_runs(markdown)
+    };
     if kind != BlockKind::Code {
         let mut started = false;
         let mut pending_space = false;
@@ -148,8 +233,11 @@ pub(super) fn make_block(markdown: &str, kind: BlockKind) -> Block {
                     pending_space = started;
                 } else {
                     if pending_space {
-                        // 公式 run 整体绘制为一个控件，前导空格留给前一个 run 才能显示出来。
-                        if runs[i].math.is_some() && text.is_empty() && i > 0 {
+                        // 公式 run 整体绘制为一个控件，前导空格留给前一个 run 才能显示出来；
+                        // 链接和行内代码带下划线或底色，空格也留在外面。
+                        let decorated =
+                            runs[i].math.is_some() || runs[i].link.is_some() || runs[i].code;
+                        if decorated && text.is_empty() && i > 0 {
                             runs[i - 1].text.push(' ');
                         } else {
                             text.push(' ');
@@ -197,6 +285,7 @@ pub(super) fn make_block(markdown: &str, kind: BlockKind) -> Block {
         id: String::new(),
         kind,
         heading_level,
+        source_level: None,
         source_block_id: None,
         page_index: None,
         source_regions: vec![],

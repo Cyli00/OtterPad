@@ -798,6 +798,8 @@ ExtractionProvider _extractionProvider(DocExtractApiState s) =>
       DocExtractProvider.paddle => ExtractionProvider.paddleJob(
         jobUrl: 'https://paddleocr.aistudio-app.com/api/v2/ocr/jobs',
         options: PaddleOptions(
+          model: s.paddleModel,
+          useLayoutDeform: s.useLayoutDeform,
           markdownIgnoreLabels: s.markdownIgnoreLabels,
           useChartRecognition: s.useChartRecognition,
           useDocOrientationClassify: s.useDocOrientationClassify,

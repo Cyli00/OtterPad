@@ -2769,6 +2769,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mineruModelVlm => 'VLM';
 
   @override
+  String get paddleModel => 'Recognition model';
+
+  @override
+  String get paddleModelHelp =>
+      'PaddleOCR-VL 1.8 recognizes heading levels, code and formulas more accurately. While the cloud service doesn\'t offer 1.8 yet, extraction automatically uses 1.6.';
+
+  @override
+  String get paddleModelV18Desc =>
+      'Finer heading levels; uses 1.6 if the cloud lacks it';
+
+  @override
+  String get paddleModelV16Desc => 'Previous model';
+
+  @override
+  String get layoutDeformCorrection => 'Layout Deformation Correction';
+
+  @override
+  String get ocrLayoutDeformDesc =>
+      'Straighten skewed or warped layout regions before recognition (PaddleOCR-VL 1.8 only)';
+
+  @override
   String get mineruExtraFormats => 'Additional export formats';
 
   @override

@@ -40,6 +40,9 @@ impl Provider {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaddleOptions {
+    /// 云端任务接口的模型名，例如 `PaddleOCR-VL-1.8`；只作为表单字段提交，
+    /// 不进入 `optionalPayload`。
+    pub model: String,
     pub markdown_ignore_labels: Vec<String>,
     pub use_chart_recognition: bool,
     pub use_doc_orientation_classify: bool,
@@ -52,10 +55,19 @@ pub struct PaddleOptions {
     pub layout_shape_mode: String,
     pub repetition_penalty: f64,
     pub temperature: f64,
+    /// 1.8 新增的版面形变矫正（PP-DocLayoutV4），默认关闭；1.6 不认这个参数。
+    pub use_layout_deform: bool,
 }
+
+/// 默认请求的模型。
+pub const PADDLE_MODEL_LATEST: &str = "PaddleOCR-VL-1.8";
+/// 云端暂不提供新模型时退回的模型。
+pub const PADDLE_MODEL_FALLBACK: &str = "PaddleOCR-VL-1.6";
+
 impl Default for PaddleOptions {
     fn default() -> Self {
         Self {
+            model: PADDLE_MODEL_LATEST.into(),
             markdown_ignore_labels: [
                 "header",
                 "header_image",
@@ -78,10 +90,41 @@ impl Default for PaddleOptions {
             layout_shape_mode: "auto".into(),
             repetition_penalty: 1.0,
             temperature: 0.0,
+            use_layout_deform: false,
         }
     }
 }
 impl PaddleOptions {
+    /// 是否请求 1.8 及以后的模型（只有这些模型认识 `useLayoutDeform`）。
+    pub fn is_v18(&self) -> bool {
+        self.model_name()
+            .rsplit('-')
+            .next()
+            .and_then(|version| {
+                let (major, minor) = version.split_once('.')?;
+                Some((major.parse::<u32>().ok()?, minor.parse::<u32>().ok()?))
+            })
+            .is_some_and(|version| version >= (1, 8))
+    }
+
+    /// 实际提交的模型名；空值视为最新模型。
+    pub fn model_name(&self) -> &str {
+        if self.model.trim().is_empty() {
+            PADDLE_MODEL_LATEST
+        } else {
+            self.model.trim()
+        }
+    }
+
+    /// 换成回退模型，并去掉新模型独有的参数。
+    pub fn fallback(&self) -> Option<Self> {
+        (self.model_name() != PADDLE_MODEL_FALLBACK).then(|| Self {
+            model: PADDLE_MODEL_FALLBACK.into(),
+            use_layout_deform: false,
+            ..self.clone()
+        })
+    }
+
     pub fn payload(&self) -> Result<Value> {
         if !self.repetition_penalty.is_finite() || !self.temperature.is_finite() {
             return Err(OtterError::new(
@@ -90,6 +133,12 @@ impl PaddleOptions {
             ));
         }
         let mut value = serde_json::to_value(self)?;
+        if let Some(map) = value.as_object_mut() {
+            map.remove("model");
+            if !self.is_v18() {
+                map.remove("useLayoutDeform");
+            }
+        }
         for (key, value_) in [
             ("promptLabel", json!("ocr")),
             ("useLayoutDetection", json!(true)),

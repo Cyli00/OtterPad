@@ -4911,6 +4911,42 @@ abstract class AppLocalizations {
   /// **'VLM'**
   String get mineruModelVlm;
 
+  /// No description provided for @paddleModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition model'**
+  String get paddleModel;
+
+  /// No description provided for @paddleModelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'PaddleOCR-VL 1.8 recognizes heading levels, code and formulas more accurately. While the cloud service doesn\'t offer 1.8 yet, extraction automatically uses 1.6.'**
+  String get paddleModelHelp;
+
+  /// No description provided for @paddleModelV18Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finer heading levels; uses 1.6 if the cloud lacks it'**
+  String get paddleModelV18Desc;
+
+  /// No description provided for @paddleModelV16Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous model'**
+  String get paddleModelV16Desc;
+
+  /// No description provided for @layoutDeformCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout Deformation Correction'**
+  String get layoutDeformCorrection;
+
+  /// No description provided for @ocrLayoutDeformDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Straighten skewed or warped layout regions before recognition (PaddleOCR-VL 1.8 only)'**
+  String get ocrLayoutDeformDesc;
+
   /// No description provided for @mineruExtraFormats.
   ///
   /// In en, this message translates to:
