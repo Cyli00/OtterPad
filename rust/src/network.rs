@@ -23,6 +23,12 @@ fn build_client(proxy: Option<&str>, http2: bool, redirects: bool) -> Result<Cli
     let mut builder = Client::builder()
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(600));
+    // On Android the platform verifier needs a JNI context and its Kotlin
+    // component, which a library loaded by Flutter never gets: every
+    // handshake would panic. Verify against Mozilla's roots instead.
+    if cfg!(target_os = "android") {
+        builder = builder.tls_certs_only(bundled_roots()?);
+    }
     if !redirects {
         builder = builder.redirect(reqwest::redirect::Policy::none());
     }
@@ -37,6 +43,13 @@ fn build_client(proxy: Option<&str>, http2: bool, redirects: bool) -> Result<Cli
         };
     }
     Ok(builder.build()?)
+}
+
+fn bundled_roots() -> Result<Vec<reqwest::Certificate>> {
+    webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|cert| reqwest::Certificate::from_der(cert).map_err(OtterError::from))
+        .collect()
 }
 
 pub fn status(status: StatusCode) -> Result<()> {
