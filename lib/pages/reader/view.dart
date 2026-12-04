@@ -9,7 +9,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/animation_constants.dart';
 import '../../core/folio_look.dart';
-import 'package:motor/motor.dart';
 import '../../core/l10n.dart';
 import '../../core/otter_error_text.dart';
 import '../../core/rust_backend.dart';
@@ -55,6 +54,7 @@ import 'widgets/reader_icon_button.dart';
 import 'widgets/reader_notes_sheet.dart';
 import 'widgets/reader_search_bars.dart';
 import 'widgets/reader_sheet_host.dart';
+import 'widgets/reader_sliding_bar.dart';
 import 'widgets/reader_theme_sheet.dart';
 import 'widgets/translation_popup.dart';
 
@@ -88,7 +88,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   Object? _loadError;
   bool _pdfMode = false;
   bool _searching = false;
-  bool _toolbars = true;
+
+  /// 上下工具栏是否显示。不走 setState：收放时只有工具栏与分页正文跟着变。
+  final _toolbars = ValueNotifier<bool>(true);
+
+  /// 顶栏是否显示：搜索时即使收起了工具栏，搜索栏也留着。
+  final _topBar = ValueNotifier<bool>(true);
+  late final _chrome = Listenable.merge([_toolbars, _topBar]);
+
+  /// 上下工具栏的实测高度；底栏悬浮时不让出正文空间。
+  double _topBarHeight = 0;
+  double _bottomBarHeight = 0;
   final _sheetHost = GlobalKey<ReaderSheetHostState>();
   ReaderSheetType? _sheet;
   DocumentChatPageArgs? _chatReturn;
@@ -97,6 +107,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   // 宽屏右侧停靠栏：大纲、笔记、问 AI 三选一；首次打开后才挂载。
   bool _dockMounted = false;
   bool _dockOpen = false;
+
+  /// 收起动画结束前，正文仍给停靠栏留着宽度。
+  bool _dockReserved = false;
   ReaderDockPane _dockPane = ReaderDockPane.outline;
 
   /// 用户拖拽得到的停靠栏宽度；null 时随窗口自适应。
@@ -145,6 +158,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _queryFocus.dispose();
     _bodyFocus.dispose();
     _progress.dispose();
+    _toolbars.dispose();
+    _topBar.dispose();
     super.dispose();
   }
 
@@ -349,7 +364,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     setState(() => _pdfMode = !_pdfMode);
   }
 
+  void _toggleToolbars() {
+    _toolbars.value = !_toolbars.value;
+    _topBar.value = _toolbars.value || _searching;
+  }
+
+  /// 工具栏显示时正文以外的内容要让出的高度。
+  EdgeInsets _shownBars(EdgeInsets barInsets) => EdgeInsets.only(
+    top: _topBar.value ? barInsets.top : 0,
+    bottom: _toolbars.value ? barInsets.bottom : 0,
+  );
+
   void _openSearch() {
+    _topBar.value = true;
     setState(() => _searching = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _queryFocus.requestFocus();
@@ -366,6 +393,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _controller?.clearSearch();
     _pdfSearch.clearSearch();
     setState(() => _searching = false);
+    _topBar.value = _toolbars.value;
     _bodyFocus.requestFocus();
   }
 
@@ -624,6 +652,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   void _closeDock() => setState(() => _dockOpen = false);
 
+  void _onDockSettled() {
+    if (mounted && _dockReserved != _dockOpen) {
+      setState(() => _dockReserved = _dockOpen);
+    }
+  }
+
   void _toggleOutline() => _useDock
       ? _toggleDock(ReaderDockPane.outline)
       : _toggleSheet(ReaderSheetType.outline);
@@ -821,6 +855,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
     // 悬浮底栏打开时，底栏叠在正文上方而不是占一行
     final floatBar = FolioLook.of(context).floatingBars;
+    final barInsets = EdgeInsets.only(
+      top: _topBarHeight,
+      bottom: showBottom && !floatBar ? _bottomBarHeight : 0,
+    );
     Widget readerBar() => ReaderBottomBar(
       readerSettings: settings,
       translation: translation,
@@ -868,37 +906,44 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           resizeToAvoidBottomInset: false,
           body: SafeArea(
             bottom: false,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Stack(
               children: [
-                Expanded(
-                  child: Column(
+                Positioned.fill(
+                  // 停靠栏开合时正文只在展开开始或收起结束时改一次宽度，
+                  // 不随弹簧逐帧变宽变窄、逐帧重新排版。
+                  right:
+                      useDock &&
+                          _dockMounted &&
+                          (_dockOpen ||
+                              _dockReserved &&
+                                  !MediaQuery.disableAnimationsOf(context))
+                      ? sidebarWidth
+                      : 0,
+                  // 上下工具栏都叠在正文上，收放只做位移动画；正文区域尺寸
+                  // 不随之逐帧变化，不会每帧重新排版整篇文档。
+                  child: Stack(
                     children: [
-                      AnimatedSize(
-                        duration: kAnim,
-                        curve: kAnimCurve,
-                        child: _toolbars || _searching
-                            ? ColoredBox(
-                                color: cs.surface,
-                                child: _toolbar(
-                                  context,
-                                  inFavorite,
-                                  extracting,
-                                ),
-                              )
-                            : const SizedBox(width: double.infinity),
+                      Positioned.fill(
+                        child: _body(
+                          context,
+                          palette,
+                          settings,
+                          extracting,
+                          barInsets,
+                        ),
                       ),
-                      Expanded(
+                      ListenableBuilder(
+                        listenable: _chrome,
+                        builder: (context, child) {
+                          final shown = _shownBars(barInsets);
+                          return Positioned.fill(
+                            top: shown.top,
+                            bottom: shown.bottom,
+                            child: child!,
+                          );
+                        },
                         child: Stack(
                           children: [
-                            Positioned.fill(
-                              child: _body(
-                                context,
-                                palette,
-                                settings,
-                                extracting,
-                              ),
-                            ),
                             if (_chatReturn case final args?)
                               Positioned(
                                 right: 16,
@@ -964,72 +1009,85 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                                 ),
                               ),
                             ),
-                            if (showBottom && floatBar)
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                child: IgnorePointer(
-                                  ignoring: !_toolbars,
-                                  child: SingleMotionBuilder(
-                                    motion: kMotionSpatialFast,
-                                    value: _toolbars ? 1.0 : 0.0,
-                                    active: !MediaQuery.disableAnimationsOf(
-                                      context,
-                                    ),
-                                    builder: (context, t, child) =>
-                                        Transform.translate(
-                                          offset: Offset(0, 96 * (1 - t)),
-                                          child: Opacity(
-                                            opacity: t.clamp(0.0, 1.0),
-                                            child: child,
-                                          ),
-                                        ),
-                                    child: SafeArea(
-                                      top: false,
-                                      child: readerBar(),
-                                    ),
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
                       ),
-                      if (showBottom && !floatBar)
-                        AnimatedSize(
-                          duration: kAnim,
-                          curve: kAnimCurve,
-                          child: _toolbars
-                              ? SafeArea(top: false, child: readerBar())
-                              : const SizedBox(width: double.infinity),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: ReaderSlidingBar(
+                          shown: _topBar,
+                          edge: AxisDirection.up,
+                          onHeight: (h) {
+                            if (h != _topBarHeight) {
+                              setState(() => _topBarHeight = h);
+                            }
+                          },
+                          child: ColoredBox(
+                            color: cs.surface,
+                            child: _toolbar(context, inFavorite, extracting),
+                          ),
                         ),
+                      ),
+                      // 没有解析结果时底栏不显示，但照样排版量出高度，
+                      // 正文首次排版就能按最终的栏高分页，不必再排一次。
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Offstage(
+                          offstage: !showBottom,
+                          child: TickerMode(
+                            enabled: showBottom,
+                            child: ReaderSlidingBar(
+                              shown: _toolbars,
+                              edge: AxisDirection.down,
+                              // 悬浮底栏出现时带一点回弹；贴边的栏不能越界。
+                              bounce: floatBar,
+                              onHeight: (h) {
+                                if (h != _bottomBarHeight) {
+                                  setState(() => _bottomBarHeight = h);
+                                }
+                              },
+                              child: SafeArea(top: false, child: readerBar()),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 if (useDock && _dockMounted)
-                  ReaderDockedPane(
-                    sidebarWidth: sidebarWidth,
-                    open: _dockOpen,
-                    pane: _dockPane,
-                    onSidebarDragUpdate: _onSidebarDrag,
-                    onSidebarDragEnd: _onSidebarDragEnd,
-                    outline: _outline(),
-                    notes: ReaderNotesPanel(documentId: _id),
-                    chat: DocumentChatPage(
-                      embedded: true,
-                      paneWidth: sidebarWidth,
-                      onClose: _closeDock,
-                      args: DocumentChatPageArgs(
-                        document: widget.document,
-                        initialQuote: _dockQuote,
-                        quoteAnchor: _dockQuoteAnchor,
-                        figureImagePath: _dockFigurePath,
-                        onLocateQuote: _locateQuote,
-                        quoteEpoch: _quoteEpoch,
-                        initialPrompt: _dockPrompt,
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ReaderDockedPane(
+                      sidebarWidth: sidebarWidth,
+                      open: _dockOpen,
+                      onAnimationEnd: _onDockSettled,
+                      pane: _dockPane,
+                      onSidebarDragUpdate: _onSidebarDrag,
+                      onSidebarDragEnd: _onSidebarDragEnd,
+                      outline: _outline(),
+                      notes: ReaderNotesPanel(documentId: _id),
+                      chat: DocumentChatPage(
+                        embedded: true,
+                        paneWidth: sidebarWidth,
+                        onClose: _closeDock,
+                        args: DocumentChatPageArgs(
+                          document: widget.document,
+                          initialQuote: _dockQuote,
+                          quoteAnchor: _dockQuoteAnchor,
+                          figureImagePath: _dockFigurePath,
+                          onLocateQuote: _locateQuote,
+                          quoteEpoch: _quoteEpoch,
+                          initialPrompt: _dockPrompt,
+                        ),
+                        // 意图条的问题只发一次：停靠栏重建时不再重发
+                        onQuoteConsumed: () => _dockPrompt = null,
                       ),
-                      // 意图条的问题只发一次：停靠栏重建时不再重发
-                      onQuoteConsumed: () => _dockPrompt = null,
                     ),
                   ),
               ],
@@ -1250,70 +1308,86 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     ReaderPalette palette,
     ReaderSettingsState settings,
     bool extracting,
+    EdgeInsets barInsets,
   ) {
     final theme = Theme.of(context);
+    // 正文以外的内容（PDF、提示）不在工具栏下滚动，显示工具栏时让出栏高。
+    Widget clear(Widget child) => ListenableBuilder(
+      listenable: _chrome,
+      builder: (context, child) =>
+          Padding(padding: _shownBars(barInsets), child: child),
+      child: child,
+    );
     if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(
-          color: palette.secondaryText,
-          strokeWidth: 2,
+      return clear(
+        Center(
+          child: CircularProgressIndicator(
+            color: palette.secondaryText,
+            strokeWidth: 2,
+          ),
         ),
       );
     }
     if (_pdfMode) {
-      if (!_fileExists) return _message(context, context.l10n.pdfNotFound);
+      if (!_fileExists) {
+        return clear(_message(context, context.l10n.pdfNotFound));
+      }
       final translation = ref.read(documentTranslationProvider(_id));
-      return RustPdfView(
-        documentId: _id,
-        controller: _pdfSearch,
-        reader: _controller,
-        sideBySide:
-            translation.mode == DocTranslationMode.bilingual &&
-            translation.translations.isNotEmpty &&
-            _pdfSpreadCapable,
-        onTranslate: _showTranslation,
-        onAskAi: (text, anchor, prompt) =>
-            _openChat(quote: text, anchor: anchor, prompt: prompt),
-        initialProgress: _progress.value,
-        matchColor: theme.colorScheme.primaryContainer.withAlpha(150),
-        activeMatchColor: theme.colorScheme.primary.withAlpha(72),
-        selectionColor: theme.colorScheme.primary.withAlpha(56),
-        onCopy: _copyText,
-        onPageChanged: (page, total) {
-          final progress = total <= 1 ? 1.0 : (page - 1) / (total - 1);
-          _progress.value = progress;
-          unawaited(_history.setProgress(_id, progress));
-        },
-        errorBuilder: (context, error) =>
-            _message(context, errorText(context.l10n, error)),
-        pageLayer: (page, info) {
-          final overlays = _pdfTranslationOverlays()[page];
-          if (overlays == null) return null;
-          return PdfTranslationLayer(
-            pageWidth: info.width,
-            pageHeight: info.height,
-            overlays: overlays,
-            rtl: isRtlTargetLanguage(
-              ref.read(translationConfigProvider).targetLanguage,
-            ),
-          );
-        },
+      return clear(
+        RustPdfView(
+          documentId: _id,
+          controller: _pdfSearch,
+          reader: _controller,
+          sideBySide:
+              translation.mode == DocTranslationMode.bilingual &&
+              translation.translations.isNotEmpty &&
+              _pdfSpreadCapable,
+          onTranslate: _showTranslation,
+          onAskAi: (text, anchor, prompt) =>
+              _openChat(quote: text, anchor: anchor, prompt: prompt),
+          initialProgress: _progress.value,
+          matchColor: theme.colorScheme.primaryContainer.withAlpha(150),
+          activeMatchColor: theme.colorScheme.primary.withAlpha(72),
+          selectionColor: theme.colorScheme.primary.withAlpha(56),
+          onCopy: _copyText,
+          onPageChanged: (page, total) {
+            final progress = total <= 1 ? 1.0 : (page - 1) / (total - 1);
+            _progress.value = progress;
+            unawaited(_history.setProgress(_id, progress));
+          },
+          errorBuilder: (context, error) =>
+              _message(context, errorText(context.l10n, error)),
+          pageLayer: (page, info) {
+            final overlays = _pdfTranslationOverlays()[page];
+            if (overlays == null) return null;
+            return PdfTranslationLayer(
+              pageWidth: info.width,
+              pageHeight: info.height,
+              overlays: overlays,
+              rtl: isRtlTargetLanguage(
+                ref.read(translationConfigProvider).targetLanguage,
+              ),
+            );
+          },
+        ),
       );
     }
     final controller = _controller;
     if (controller == null || !_hasModel) {
-      return _message(
-        context,
-        _loadError == null
-            ? context.l10n.extractResultEmpty
-            : errorText(context.l10n, _loadError!),
-        action: _fileExists && !extracting
-            ? FilledButton.tonalIcon(
-                onPressed: _extract,
-                icon: const Icon(Symbols.document_scanner_rounded),
-                label: Text(context.l10n.documentExtract),
-              )
-            : null,
+      return clear(
+        _message(
+          context,
+          _loadError == null
+              ? context.l10n.extractResultEmpty
+              : errorText(context.l10n, _loadError!),
+          action: _fileExists && !extracting
+              ? FilledButton.tonalIcon(
+                  onPressed: _extract,
+                  icon: const Icon(Symbols.document_scanner_rounded),
+                  label: Text(context.l10n.documentExtract),
+                )
+              : null,
+        ),
       );
     }
     return Focus(
@@ -1337,7 +1411,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
             _openChat(quote: text, anchor: anchor, prompt: prompt),
         onCopy: _copyText,
         onFigureTap: (b) => _openFigure(b, FigureHeroSource.reader),
-        onTapBlank: () => setState(() => _toolbars = !_toolbars),
+        onTapBlank: _toggleToolbars,
+        chromeInsets: barInsets,
+        chromeVisible: _toolbars,
         onLocationChanged: _onLocation,
       ),
     );
