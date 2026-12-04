@@ -99,6 +99,25 @@ class ReaderLayoutSpec {
     translationStyle: translationStyle,
   );
 
+  /// 换上 [other] 的配色、其余版式不变，用来判断两份规格是否只差颜色。
+  ReaderLayoutSpec withColorsOf(ReaderLayoutSpec other) => ReaderLayoutSpec(
+    width: width,
+    pageHeight: pageHeight,
+    figureMaxHeight: figureMaxHeight,
+    body: body.copyWith(
+      color: other.body.color,
+      backgroundColor: other.body.backgroundColor,
+      decorationColor: other.body.decorationColor,
+    ),
+    mutedColor: other.mutedColor,
+    linkColor: other.linkColor,
+    ruleColor: other.ruleColor,
+    codeBackground: other.codeBackground,
+    blockMargin: blockMargin,
+    rtlTranslations: rtlTranslations,
+    translationStyle: translationStyle,
+  );
+
   TextStyle heading(int level) {
     final (scale, weight, height) = switch (level) {
       1 => (

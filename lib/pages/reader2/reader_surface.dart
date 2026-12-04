@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -163,6 +165,7 @@ class ReaderSurfaceState extends State<ReaderSurface> {
     _scroll?.dispose();
     _pages?.dispose();
     _typesetter.dispose();
+    _recolorLater?.cancel();
     super.dispose();
   }
 
@@ -240,6 +243,12 @@ class ReaderSurfaceState extends State<ReaderSurface> {
       _relocated();
       return _layout!;
     }
+    if (current != null &&
+        identical(current.model, _controller.model) &&
+        current.spec.withColorsOf(spec) == spec &&
+        _deferRecolor()) {
+      return current;
+    }
     final watch = Stopwatch()..start();
     final layout = _typesetter.layout(_controller.model, spec);
     if (kDebugMode || kProfileMode) {
@@ -252,6 +261,28 @@ class ReaderSurfaceState extends State<ReaderSurface> {
     if (current != null) _relocated();
     return layout;
   }
+
+  /// 主题渐变（如在外观面板里换强调色）时颜色每帧都在变。第一帧照常
+  /// 重排；紧接着又只差颜色就先沿用当前排版，等颜色停下再按最终颜色排
+  /// 一次，不在渐变的每一帧都重排整篇。
+  bool _deferRecolor() {
+    final now = SchedulerBinding.instance.currentFrameTimeStamp;
+    final last = _recoloredAt;
+    _recoloredAt = now;
+    if (last == null || now == last || now - last >= _recolorSettle) {
+      return false;
+    }
+    _recolorLater?.cancel();
+    _recolorLater = Timer(_recolorSettle, () {
+      _recoloredAt = null;
+      if (mounted) setState(() {});
+    });
+    return true;
+  }
+
+  static const _recolorSettle = Duration(milliseconds: 100);
+  Duration? _recoloredAt;
+  Timer? _recolorLater;
 
   /// 排版或分页变了，阅读位置要换算回新的滚动偏移或页码。
   ///

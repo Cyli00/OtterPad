@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../services/pdf_thumbnail_service.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -125,14 +126,30 @@ class _PdfCoverRenderState extends State<PdfCoverRender> {
       );
     }
 
-    return Image.file(
-      File(_thumbnailPath!),
-      width: widget.width,
-      height: widget.height,
-      fit: widget.fit,
-      alignment: widget.alignment,
-      cacheWidth: widget.width?.toInt(),
-      filterQuality: FilterQuality.medium,
+    final path = _thumbnailPath!;
+    return LayoutBuilder(
+      builder: (context, box) => Image.file(
+        File(path),
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+        alignment: widget.alignment,
+        cacheWidth: _decodeWidth(context, box),
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+      ),
     );
+  }
+
+  /// 缩略图按 2.5 倍渲染（约 1500×2100），原样解码每张要十几 MB，
+  /// 滚动书架时反复解码、上传大纹理会掉帧。按封面实际显示的物理像素解码：
+  /// 取宽高的较大者，竖版封面在 cover 裁切下宽高都够用；
+  /// 向上取整到 128 的倍数，窗口拖动时不会每帧换一张解码图。
+  int? _decodeWidth(BuildContext context, BoxConstraints box) {
+    final w = widget.width ?? (box.hasBoundedWidth ? box.maxWidth : 0);
+    final h = widget.height ?? (box.hasBoundedHeight ? box.maxHeight : 0);
+    final side = math.max(w, h) * MediaQuery.devicePixelRatioOf(context);
+    if (side <= 0 || !side.isFinite) return null;
+    return (side / 128).ceil() * 128;
   }
 }

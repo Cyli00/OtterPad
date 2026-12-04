@@ -9,13 +9,34 @@ import '../../../core/design_tokens.dart';
 TextStyle chatBodyStyle(ThemeData theme) =>
     theme.textTheme.bodyMedium!.copyWith(height: 1.4);
 
-class ChatMarkdown extends StatelessWidget {
+class ChatMarkdown extends StatefulWidget {
   final String data;
   const ChatMarkdown({super.key, required this.data});
 
   @override
+  State<ChatMarkdown> createState() => _ChatMarkdownState();
+}
+
+/// 流式回答每 80ms 刷新一次整页，已完成的消息也跟着重建；MarkdownBlock
+/// 每次 build 都会重新解析全文。内容和主题没变时返回同一个子组件，
+/// Flutter 会直接跳过这棵子树，只有正在生成的那条消息重新解析。
+class _ChatMarkdownState extends State<ChatMarkdown> {
+  Widget? _built;
+  String? _data;
+  ThemeData? _theme;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (_built == null || _data != widget.data || !identical(_theme, theme)) {
+      _data = widget.data;
+      _theme = theme;
+      _built = _markdown(theme, widget.data);
+    }
+    return _built!;
+  }
+
+  Widget _markdown(ThemeData theme, String data) {
     final cs = theme.colorScheme;
     final body = chatBodyStyle(theme).copyWith(color: cs.onSurface);
     final heading = theme.textTheme.titleSmall!.copyWith(

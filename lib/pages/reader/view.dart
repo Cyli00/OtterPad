@@ -74,6 +74,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   final _queryFocus = FocusNode();
   final _bodyFocus = FocusNode();
   final _progress = ValueNotifier<double>(0);
+
+  /// 滚动时每帧都会上报位置；阅读历史 0.5s 内最多更新一次，
+  /// 否则每帧都替换历史状态，书架和历史页的进度也跟着每帧重算。
+  Timer? _progressSave;
+  ({double progress, String? anchor})? _unsavedProgress;
   final _pdfSearch = PdfViewController();
 
   // PDF 译文叠加：按译文表与文档身份缓存。
@@ -149,6 +154,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   @override
   void dispose() {
+    _progressSave?.cancel();
+    _saveProgress();
     unawaited(_history.flushProgress());
     _controller?.dispose();
     _pdfSearch
@@ -421,7 +428,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         ? null
         : blocks[location.blockIndex].id;
     if (id != null && id.endsWith('#t')) id = id.substring(0, id.length - 2);
-    unawaited(_history.setProgress(_id, progress, anchorBlock: id));
+    _unsavedProgress = (progress: progress, anchor: id);
+    _progressSave ??= Timer(const Duration(milliseconds: 500), _saveProgress);
+  }
+
+  void _saveProgress() {
+    _progressSave = null;
+    final unsaved = _unsavedProgress;
+    _unsavedProgress = null;
+    if (unsaved == null) return;
+    unawaited(
+      _history.setProgress(_id, unsaved.progress, anchorBlock: unsaved.anchor),
+    );
   }
 
   Future<void> _translateDocument() async {
