@@ -123,7 +123,7 @@
 | 弹窗 | `surfaceContainerLow` + 28 圆角 | 纸色 + 细线 + 28 连续曲率圆角，双层阴影；自绘弹窗也随 `showAppDialog` 避让键盘 |
 | 底部面板 | 28 圆角 + `surfaceContainerHigh` | 28 连续曲率圆角 + 纸色 + 细线顶边 |
 | 反馈条 | 12 圆角 | 20 圆角，墨色底（保持单槽逻辑） |
-| 阅读器底栏 | 平铺工具栏 + 「问 AI」图标 | 中间是问 AI 的水獭按钮（平时静止、隔几秒眨眼，对话打开时眯眼笑）；悬浮底栏打开时整条栏浮起成半透明磨砂胶囊、透出底下正文，随工具栏显隐滑入滑出 |
+| 阅读器底栏 | 平铺工具栏 + 「问 AI」图标 | 中间是问 AI 的水獭按钮（应用图标里捧书的那只，平时静止、隔几秒眨眼，对话打开时眯眼笑）；悬浮底栏打开时整条栏浮起成半透明磨砂胶囊、透出底下正文，随工具栏显隐滑入滑出 |
 | 选区菜单 | 操作栏里一个「问 AI」图标 | 操作栏下方多一条意图条：解释、说人话、举个例子、挑毛病，右端固定「自由提问」；点一下直接打开对话并发送 |
 | 问 AI 对话 | 普通 AppBar + 气泡 + 输入框 | 标题旁的光球随发送转快；空状态是大光球 + 四张起手卡（带引用时换成意图卡）；用户气泡是 `primaryContainer→tertiaryContainer` 渐变；新消息弹簧入场；思考中是光球 + 流光文字；输入框是 28 圆角的浮起胶囊，发送中外圈有一道流动的极光描边；宽屏上对话与输入框收在 760 宽内 |
 | 标签 / 图标盒 | `primaryContainer` 饱和色块 | 强调色淡彩或细线方框 |
@@ -141,7 +141,7 @@
 | `FloatingSurface` / `BarSurface`（`lib/widgets/floating_surface.dart`） | 悬浮面板：`surfaceContainerLowest` 实色 + 细线 + `AppShadows.bar`，`frosted` 时半透明 + 背景模糊；`BarSurface` 按开关在悬浮与平铺之间切换 |
 | `FloatingNav`（`lib/widgets/layout/adaptive_navigation.dart`） | 悬浮底部导航，指示器两条边各走一套弹簧，前缘快、后缘慢，移动时被拉长 |
 | `AiOrb` / `ShimmerText` / `AuroraRing`（`lib/widgets/ai_orb.dart`） | 问 AI 的光球形象、流光文字、发送中的极光描边；都尊重系统「减少动效」 |
-| `OtterMascot`（`lib/widgets/otter_mascot.dart`） | 阅读器底栏的问 AI 水獭：照应用图标画的矢量，跟随主题配色；只在眨眼、歪头和开合对话时出帧，不拖着磨砂底栏每帧重绘；尊重系统「减少动效」 |
+| `OtterMascot`（`lib/widgets/otter_mascot.dart`） | 阅读器底栏的问 AI 水獭：从应用图标描下来的捧书水獭矢量，跟随主题配色；只在眨眼、歪头和开合对话时出帧，不拖着磨砂底栏每帧重绘；尊重系统「减少动效」 |
 
 ## 不做的事
 

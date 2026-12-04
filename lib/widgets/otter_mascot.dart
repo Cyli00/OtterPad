@@ -4,12 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/animation_constants.dart';
+import 'otter_mascot_paths.dart';
 
-/// 问 AI 的水獭形象：照应用图标里的水獭画成矢量，跟随主题配色。
+/// 问 AI 的水獭形象：应用图标里那只捧着书的水獭，描成矢量，跟随主题配色。
 ///
 /// 平时是静止的一帧，每隔几秒眨一次眼、偶尔歪一下头；只有这几百毫秒
 /// 会出帧，其余时间不重绘，不会拖着底栏的磨砂玻璃每帧重新模糊。
-/// [active]（对话打开）时眯眼笑、竖起耳朵往上探一下，然后停住。
+/// [active]（对话打开）时往上探一下、眯眼笑，然后停住。
 /// 系统开启「减少动态效果」时不眨眼、不歪头，状态直接切换。
 class OtterMascot extends StatefulWidget {
   const OtterMascot({super.key, required this.size, this.active = false});
@@ -31,13 +32,13 @@ class _OtterMascotState extends State<OtterMascot>
     vsync: this,
     duration: const Duration(milliseconds: 720),
   );
-  late final _perk = AnimationController(
+  late final _smile = AnimationController(
     vsync: this,
     duration: kAnim,
     value: widget.active ? 1 : 0,
   );
-  late final _perkCurve = CurvedAnimation(
-    parent: _perk,
+  late final _smileCurve = CurvedAnimation(
+    parent: _smile,
     curve: kAnimCurve,
     reverseCurve: kAnimCurveReverse,
   );
@@ -69,14 +70,14 @@ class _OtterMascotState extends State<OtterMascot>
     super.didUpdateWidget(old);
     if (old.active == widget.active) return;
     if (_still) {
-      _perk.value = widget.active ? 1 : 0;
+      _smile.value = widget.active ? 1 : 0;
       return;
     }
     if (widget.active) {
-      _perk.forward();
+      _smile.forward();
       _hop.forward(from: 0);
     } else {
-      _perk.reverse();
+      _smile.reverse();
     }
   }
 
@@ -95,8 +96,8 @@ class _OtterMascotState extends State<OtterMascot>
     _idle?.cancel();
     _blink.dispose();
     _tilt.dispose();
-    _perkCurve.dispose();
-    _perk.dispose();
+    _smileCurve.dispose();
+    _smile.dispose();
     _hop.dispose();
     super.dispose();
   }
@@ -111,40 +112,63 @@ class _OtterMascotState extends State<OtterMascot>
         painter: _OtterPainter(
           blink: _blink,
           tilt: _tilt,
-          perk: _perkCurve,
+          smile: _smileCurve,
           hop: _hop,
           disc: cs.primaryContainer,
           // 深色主题下也保持图标里的浅色水獭、深色线条，不跟着反色成黑水獭。
           fur: dark ? cs.onPrimaryContainer : cs.surfaceContainerLowest,
           ink: dark ? cs.surfaceContainerLowest : cs.onSurface,
-          blush: cs.primary,
         ),
       ),
     );
   }
 }
 
-/// 在 100×100 的单位格里画：圆底上一颗从下缘探出来的水獭脑袋。
+/// 在 100×100 的单位格里画：圆底上的水獭取自图标，眼睛单独画以便眨眼和眯眼笑。
 class _OtterPainter extends CustomPainter {
   _OtterPainter({
     required this.blink,
     required this.tilt,
-    required this.perk,
+    required this.smile,
     required this.hop,
     required this.disc,
     required this.fur,
     required this.ink,
-    required this.blush,
-  }) : super(repaint: Listenable.merge([blink, tilt, perk, hop]));
+  }) : super(repaint: Listenable.merge([blink, tilt, smile, hop]));
 
   final Animation<double> blink;
   final Animation<double> tilt;
-  final Animation<double> perk;
+  final Animation<double> smile;
   final Animation<double> hop;
   final Color disc;
   final Color fur;
   final Color ink;
-  final Color blush;
+
+  static final Path _fill = _decode(otterFillPath);
+  static final Path _ink = _decode(otterInkPath)
+    ..fillType = PathFillType.evenOdd;
+
+  /// 图标里两只眼睛的中心与大小（单位格）。
+  static const _eyes = [Offset(34.9, 31.1), Offset(64.8, 31.1)];
+  static const _eyeSize = Size(9.2, 11.4);
+
+  static Path _decode(List<double> d) {
+    final path = Path();
+    var i = 0;
+    while (i < d.length) {
+      switch (d[i++]) {
+        case 0:
+          path.moveTo(d[i++], d[i++]);
+        case 1:
+          path.lineTo(d[i++], d[i++]);
+        case 2:
+          path.cubicTo(d[i++], d[i++], d[i++], d[i++], d[i++], d[i++]);
+        default:
+          path.close();
+      }
+    }
+    return path;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -155,87 +179,48 @@ class _OtterPainter extends CustomPainter {
     canvas.drawPath(round, Paint()..color = disc);
     canvas.clipPath(round);
 
-    final p = perk.value;
+    final p = smile.value;
     // 打开对话时向上一跳：sin 半周，落回比平时高一点的位置。
     final jump = math.sin(hop.value * math.pi) * 7;
     // 歪头：一来一回的阻尼摆动，最大约 8°。
     final t = tilt.value;
     final angle = math.sin(t * math.pi * 2) * (1 - t) * .14;
     canvas
-      ..translate(50, 92)
+      ..translate(50, 100)
       ..rotate(angle)
-      ..translate(-50, -92 - jump - p * 4);
+      ..translate(-50, -100 - jump);
 
+    final solid = Paint()..color = ink;
+    canvas
+      ..drawPath(_fill, Paint()..color = fur)
+      ..drawPath(_ink, solid);
+
+    // 眼睛：平时是图标里的圆眼带高光，眨眼时压扁；对话打开时换成眯眼笑。
     final stroke = Paint()
       ..color = ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final fill = Paint()..color = fur;
-    final solid = Paint()..color = ink;
-
-    // 耳朵：对话打开时往上竖一点。
-    for (final side in const [-1.0, 1.0]) {
-      final ear = Offset(50 + side * 27, 33 - p * 3);
-      canvas
-        ..drawCircle(ear, 9.5, fill)
-        ..drawCircle(ear, 9.5, stroke)
-        ..drawArc(
-          Rect.fromCircle(center: ear + Offset(side * .5, 1.5), radius: 4),
-          side < 0 ? math.pi * .9 : math.pi * .1,
-          side < 0 ? math.pi * .8 : -math.pi * .8,
-          false,
-          stroke..strokeWidth = 3.4,
-        );
-      stroke.strokeWidth = 4.6;
-    }
-
-    // 脑袋：下缘伸出圆底，像从水里探出头。
-    final head = Rect.fromCenter(
-      center: const Offset(50, 66),
-      width: 78,
-      height: 72,
-    );
-    canvas
-      ..drawOval(head, fill)
-      ..drawOval(head, stroke);
-
-    // 腮红
-    final cheek = Paint()..color = blush.withValues(alpha: .18 + p * .1);
-    for (final side in const [-1.0, 1.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(50 + side * 22, 70),
-          width: 11,
-          height: 6,
-        ),
-        cheek,
-      );
-    }
-
-    // 眼睛：平时圆眼带高光，眨眼时压扁；对话打开时换成眯眼笑。
+      ..strokeWidth = 3.4
+      ..strokeCap = StrokeCap.round;
     final open = 1 - Curves.easeIn.transform(blink.value);
-    for (final side in const [-1.0, 1.0]) {
-      final eye = Offset(50 + side * 13, 56);
+    for (final eye in _eyes) {
+      final h = _eyeSize.height * open * (1 - p);
       if (p < 1) {
-        final h = 13 * open * (1 - p);
         if (h > 1.5) {
           canvas.drawOval(
-            Rect.fromCenter(center: eye, width: 10.5, height: h),
+            Rect.fromCenter(center: eye, width: _eyeSize.width, height: h),
             solid,
           );
-          if (h > 7) {
+          if (h > 6) {
             canvas.drawCircle(
-              eye + Offset(1.4, -h * .18),
-              1.9,
+              eye + Offset(.2, -h * .15),
+              1.6,
               Paint()..color = fur,
             );
           }
         } else {
           canvas.drawLine(
-            eye - const Offset(4.5, 0),
-            eye + const Offset(4.5, 0),
+            eye - const Offset(4, 0),
+            eye + const Offset(4, 0),
             stroke,
           );
         }
@@ -244,57 +229,16 @@ class _OtterPainter extends CustomPainter {
         canvas.drawArc(
           Rect.fromCenter(
             center: eye + const Offset(0, 2),
-            width: 11,
-            height: 9,
+            width: 10,
+            height: 8,
           ),
           math.pi * 1.1,
           math.pi * .8,
           false,
-          Paint()
-            ..color = ink.withValues(alpha: p)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 4
-            ..strokeCap = StrokeCap.round,
+          stroke..color = ink.withValues(alpha: p),
         );
+        stroke.color = ink;
       }
-    }
-
-    // 鼻子与高光
-    final nose = Rect.fromCenter(
-      center: const Offset(50, 67),
-      width: 13,
-      height: 9,
-    );
-    canvas
-      ..drawOval(nose, solid)
-      ..drawOval(
-        Rect.fromCenter(center: const Offset(48, 65.5), width: 5, height: 2.6),
-        Paint()..color = fur.withValues(alpha: .85),
-      );
-
-    // 嘴：鼻子下面一个小小的 w
-    final mouth = Path()
-      ..moveTo(50, 71.5)
-      ..lineTo(50, 74)
-      ..moveTo(42, 73)
-      ..quadraticBezierTo(46, 78.5, 50, 74)
-      ..quadraticBezierTo(54, 78.5, 58, 73);
-    canvas.drawPath(mouth, stroke..strokeWidth = 3.6);
-
-    // 胡须
-    final whisker = stroke..strokeWidth = 2.8;
-    for (final side in const [-1.0, 1.0]) {
-      canvas
-        ..drawLine(
-          Offset(50 + side * 26, 64),
-          Offset(50 + side * 40, 62),
-          whisker,
-        )
-        ..drawLine(
-          Offset(50 + side * 26, 69),
-          Offset(50 + side * 39, 70.5),
-          whisker,
-        );
     }
   }
 
@@ -303,9 +247,8 @@ class _OtterPainter extends CustomPainter {
       old.disc != disc ||
       old.fur != fur ||
       old.ink != ink ||
-      old.blush != blush ||
       old.blink != blink ||
       old.tilt != tilt ||
-      old.perk != perk ||
+      old.smile != smile ||
       old.hop != hop;
 }
