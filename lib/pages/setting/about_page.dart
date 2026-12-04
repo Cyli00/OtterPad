@@ -72,7 +72,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 image: const DecorationImage(
-                  image: AssetImage('assets/icons/app_icon.png'),
+                  image: AssetImage('assets/images/app_icon.png'),
                   fit: BoxFit.cover,
                 ),
                 boxShadow: [

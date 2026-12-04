@@ -82,8 +82,8 @@ Future<bool> showOnboardingOcrDialog(BuildContext context) async {
                 builder: (context) {
                   final lang = Localizations.localeOf(context).languageCode;
                   final asset = lang == 'zh'
-                      ? 'assets/icons/ocr_token_setting.png'
-                      : 'assets/icons/ocr_token_setting_en.png';
+                      ? 'assets/images/ocr_token_setting.png'
+                      : 'assets/images/ocr_token_setting_en.png';
                   // 图片原生高度大，压到半屏内，否则矮窗口 BOTTOM OVERFLOWED
                   return ConstrainedBox(
                     constraints: BoxConstraints(

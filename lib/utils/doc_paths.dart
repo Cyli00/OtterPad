@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/storage/storage.dart';
@@ -77,12 +74,4 @@ class DocPaths {
         p.extension(normalized).toLowerCase() == '.pdf';
   }
 
-  /// 计算文件内容的 SHA-256 哈希，取前 12 字节 hex 编码（24 字符）。
-  static Future<String> computeHash(File file) async {
-    final digest = await sha256.bind(file.openRead()).first;
-    return digest.bytes
-        .sublist(0, 12)
-        .map((b) => b.toRadixString(16).padLeft(2, '0'))
-        .join();
-  }
 }

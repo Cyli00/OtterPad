@@ -1,6 +1,5 @@
 // ignore: depend_on_referenced_packages
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:webdav_client/webdav_client.dart' as webdav;
 
 import '../core/storage/credential_vault.dart';
 import '../core/storage/settings_keys.dart';
@@ -286,16 +285,3 @@ final backupS3Provider = StateNotifierProvider<BackupS3Notifier, BackupS3State>(
     return BackupS3Notifier();
   },
 );
-
-webdav.Client createBackupWebDavClient(BackupWebDavState state) {
-  final client = webdav.newClient(
-    state.serverUrl.trim(),
-    user: state.username.trim(),
-    password: state.password,
-  );
-  client
-    ..setConnectTimeout(10000)
-    ..setReceiveTimeout(60000)
-    ..setSendTimeout(60000);
-  return client;
-}

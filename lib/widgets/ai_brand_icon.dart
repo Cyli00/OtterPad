@@ -33,11 +33,11 @@ const _brands = <String, List<String>>{
 String? aiBrandAsset(String name) {
   final normalized = name.toLowerCase();
   if (RegExp(r'(^|[/\s])o\d(?:\b|-)').hasMatch(normalized)) {
-    return 'assets/icons/ai-openai.svg';
+    return 'assets/icons/ai/ai-openai.svg';
   }
   for (final entry in _brands.entries) {
     if (entry.value.any(normalized.contains)) {
-      return 'assets/icons/ai-${entry.key}.svg';
+      return 'assets/icons/ai/ai-${entry.key}.svg';
     }
   }
   return null;
