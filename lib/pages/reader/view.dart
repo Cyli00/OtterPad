@@ -146,7 +146,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _pdfSearch.addListener(_onPdfSearchChanged);
     unawaited(_history.record(_id));
     unawaited(_load());
+    // 切到后台（含划掉前的最近任务页）时立即落盘进度：两级防抖最多压着
+    // 2.5s 的进度，进程随后被杀就丢了。
+    _lifecycle = AppLifecycleListener(
+      onHide: () => unawaited(_persistProgress()),
+    );
   }
+
+  late final AppLifecycleListener _lifecycle;
 
   void _onPdfSearchChanged() {
     if (mounted && _searching) setState(() {});
@@ -154,9 +161,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   @override
   void dispose() {
-    _progressSave?.cancel();
-    _saveProgress();
-    unawaited(_history.flushProgress());
+    _lifecycle.dispose();
+    unawaited(_persistProgress());
     _controller?.dispose();
     _pdfSearch
       ..removeListener(_onPdfSearchChanged)
@@ -440,6 +446,22 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     unawaited(
       _history.setProgress(_id, unsaved.progress, anchorBlock: unsaved.anchor),
     );
+  }
+
+  /// 跳过两级防抖立即写盘。setProgress 先要查记录，等它排进待写再 flush。
+  Future<void> _persistProgress() async {
+    _progressSave?.cancel();
+    _progressSave = null;
+    final unsaved = _unsavedProgress;
+    _unsavedProgress = null;
+    if (unsaved != null) {
+      await _history.setProgress(
+        _id,
+        unsaved.progress,
+        anchorBlock: unsaved.anchor,
+      );
+    }
+    await _history.flushProgress();
   }
 
   Future<void> _translateDocument() async {
