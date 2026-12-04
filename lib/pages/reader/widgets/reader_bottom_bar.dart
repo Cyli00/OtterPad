@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -153,7 +155,7 @@ class ReaderBottomBar extends StatelessWidget {
           onTap: onOpenOutline,
         ),
         _buildTranslationBottomButton(context),
-        // 问 AI 不再是普通图标：一颗会转的光球，是底栏的视觉重心
+        // 问 AI 不再是普通图标：一颗光球（点击唤起和对话开着时才转），是底栏的视觉重心
         _AskAiOrbButton(
           tooltip: l10n.askAi,
           active: activeDock == ReaderDockPane.askAi,
@@ -248,7 +250,9 @@ class ReaderBottomBar extends StatelessWidget {
       };
 }
 
-class _AskAiOrbButton extends StatelessWidget {
+/// 问 AI 光球按钮。光球平时静止，只在点击唤起后转一圈、以及对话面板
+/// 开着（[active]）时转动：它在磨砂底栏里，一直转会拖着整条栏每帧重新模糊。
+class _AskAiOrbButton extends StatefulWidget {
   const _AskAiOrbButton({
     required this.tooltip,
     required this.active,
@@ -260,20 +264,48 @@ class _AskAiOrbButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_AskAiOrbButton> createState() => _AskAiOrbButtonState();
+}
+
+class _AskAiOrbButtonState extends State<_AskAiOrbButton> {
+  /// 点击唤起后光球加速转一圈（思考转速一圈 1.6s）再停下。
+  static const _summonSpin = Duration(milliseconds: 1600);
+
+  Timer? _summon;
+
+  @override
+  void dispose() {
+    _summon?.cancel();
+    super.dispose();
+  }
+
+  void _onTap() {
+    Haptics.soft();
+    // 收起面板的那次点击不转。
+    if (!widget.active) {
+      _summon?.cancel();
+      setState(() => _summon = Timer(_summonSpin, _settle));
+    }
+    widget.onTap();
+  }
+
+  void _settle() {
+    if (mounted) setState(() => _summon = null);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final spinning = widget.active || _summon != null;
     return Tooltip(
-      message: tooltip,
+      message: widget.tooltip,
       child: Semantics(
         button: true,
-        selected: active,
-        label: tooltip,
+        selected: widget.active,
+        label: widget.tooltip,
         excludeSemantics: true,
         child: TactilePress(
-          onTap: () {
-            Haptics.soft();
-            onTap();
-          },
+          onTap: _onTap,
           baseColor: Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.pill),
           child: SizedBox(
@@ -286,14 +318,18 @@ class _AskAiOrbButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: active ? cs.primary : Colors.transparent,
+                    color: widget.active ? cs.primary : Colors.transparent,
                     width: 2,
                   ),
                 ),
-                child: AiOrb(
-                  size: 30,
-                  thinking: active,
-                  icon: Symbols.auto_awesome_rounded,
+                // 不转时静音 ticker：光球停在当前角度，不再出帧。
+                child: TickerMode(
+                  enabled: spinning,
+                  child: AiOrb(
+                    size: 30,
+                    thinking: spinning,
+                    icon: Symbols.auto_awesome_rounded,
+                  ),
                 ),
               ),
             ),

@@ -17,6 +17,7 @@ class ReaderLayoutSpec {
   const ReaderLayoutSpec({
     required this.width,
     required this.pageHeight,
+    this.figureMaxHeight,
     required this.body,
     required this.mutedColor,
     required this.linkColor,
@@ -30,6 +31,10 @@ class ReaderLayoutSpec {
   /// 正文列宽与分页模式下每页可用高度（不含页边距）。
   final double width;
   final double pageHeight;
+
+  /// 图块的最大高度；为空时取 [pageHeight] 的 80%。与 [pageHeight] 分开，
+  /// 使只改页高（工具栏收放、窗口变高）时排版结果不变，只需重新分页。
+  final double? figureMaxHeight;
 
   /// 正文样式；字号已含系统字体缩放，RichText 与 TextPainter 都不再缩放。
   final TextStyle body;
@@ -78,6 +83,40 @@ class ReaderLayoutSpec {
   }
 
   double get fontSize => body.fontSize!;
+
+  /// 只换页高的同一组版式参数，见 [ReaderLayout.repaginate]。
+  ReaderLayoutSpec withPageHeight(double pageHeight) => ReaderLayoutSpec(
+    width: width,
+    pageHeight: pageHeight,
+    figureMaxHeight: figureMaxHeight,
+    body: body,
+    mutedColor: mutedColor,
+    linkColor: linkColor,
+    ruleColor: ruleColor,
+    codeBackground: codeBackground,
+    blockMargin: blockMargin,
+    rtlTranslations: rtlTranslations,
+    translationStyle: translationStyle,
+  );
+
+  /// 换上 [other] 的配色、其余版式不变，用来判断两份规格是否只差颜色。
+  ReaderLayoutSpec withColorsOf(ReaderLayoutSpec other) => ReaderLayoutSpec(
+    width: width,
+    pageHeight: pageHeight,
+    figureMaxHeight: figureMaxHeight,
+    body: body.copyWith(
+      color: other.body.color,
+      backgroundColor: other.body.backgroundColor,
+      decorationColor: other.body.decorationColor,
+    ),
+    mutedColor: other.mutedColor,
+    linkColor: other.linkColor,
+    ruleColor: other.ruleColor,
+    codeBackground: other.codeBackground,
+    blockMargin: blockMargin,
+    rtlTranslations: rtlTranslations,
+    translationStyle: translationStyle,
+  );
 
   TextStyle heading(int level) {
     final (scale, weight, height) = switch (level) {
@@ -143,6 +182,7 @@ class ReaderLayoutSpec {
       other is ReaderLayoutSpec &&
       other.width == width &&
       other.pageHeight == pageHeight &&
+      other.figureMaxHeight == figureMaxHeight &&
       other.body == body &&
       other.mutedColor == mutedColor &&
       other.linkColor == linkColor &&
@@ -156,6 +196,7 @@ class ReaderLayoutSpec {
   int get hashCode => Object.hash(
     width,
     pageHeight,
+    figureMaxHeight,
     body,
     mutedColor,
     linkColor,
@@ -674,7 +715,8 @@ class ReaderTypesetter {
         ? (r - l) / (b - t)
         : 4 / 3;
     var height = spec.width / ratio;
-    if (height > spec.pageHeight * .8) height = spec.pageHeight * .8;
+    final maxHeight = spec.figureMaxHeight ?? spec.pageHeight * .8;
+    if (height > maxHeight) height = maxHeight;
     final size = Size(math.min(spec.width, height * ratio), height);
     return LayoutItem._(
       blockIndex: index,
@@ -841,6 +883,12 @@ class ReaderLayout {
   final _pageOf = <int, List<(int, int)>>{};
   late final double extent;
   late final List<LayoutPage> pages;
+
+  /// 沿用已测量的排版项，只按 [spec] 的页高重新分页。[spec] 与本次排版只能差在页高。
+  ReaderLayout repaginate(ReaderLayoutSpec spec) {
+    assert(spec.withPageHeight(this.spec.pageHeight) == this.spec);
+    return ReaderLayout._(model, spec, items);
+  }
 
   /// 滚动模式下第 [index] 项（含其前间距）的起点。
   double topOf(int index) => _tops[index];

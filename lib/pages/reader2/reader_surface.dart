@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,9 +40,20 @@ class ReaderSurface extends StatefulWidget {
     this.textStyle,
     this.codeBackground,
     this.translationStyle = 'themed',
+    this.chromeInsets = EdgeInsets.zero,
+    this.chromeVisible,
   });
 
   final ReaderController controller;
+
+  /// 叠在正文上方的工具栏所占的上下高度（栏收起时也不变）。
+  ///
+  /// 滚动模式只把它加进首尾留白，正文从栏下滚过；分页模式在栏显示时
+  /// 让出这段高度。收放工具栏因此不改动排版，至多重新分页一次。
+  final EdgeInsets chromeInsets;
+
+  /// 工具栏是否显示；为空时视为一直显示。
+  final ValueListenable<bool>? chromeVisible;
 
   /// 叠加在正文样式上的字体与颜色（阅读器主题）。
   final TextStyle? textStyle;
@@ -118,6 +131,14 @@ class ReaderSurfaceState extends State<ReaderSurface> {
   void initState() {
     super.initState();
     _controller.addListener(_onControllerChanged);
+    widget.chromeVisible?.addListener(_onChromeChanged);
+  }
+
+  bool get _chromeShown => widget.chromeVisible?.value ?? true;
+
+  /// 滚动模式下工具栏只是盖在正文上，收放时不用重建正文。
+  void _onChromeChanged() {
+    if (_controller.mode == ReaderMode.paged) setState(() {});
   }
 
   @override
@@ -130,15 +151,21 @@ class ReaderSurfaceState extends State<ReaderSurface> {
     if (oldWidget.translationStyle != widget.translationStyle) {
       _revealed.clear();
     }
+    if (oldWidget.chromeVisible != widget.chromeVisible) {
+      oldWidget.chromeVisible?.removeListener(_onChromeChanged);
+      widget.chromeVisible?.addListener(_onChromeChanged);
+    }
   }
 
   @override
   void dispose() {
     _controller.removeListener(_onControllerChanged);
+    widget.chromeVisible?.removeListener(_onChromeChanged);
     _menu?.remove();
     _scroll?.dispose();
     _pages?.dispose();
     _typesetter.dispose();
+    _recolorLater?.cancel();
     super.dispose();
   }
 
@@ -174,12 +201,18 @@ class ReaderSurfaceState extends State<ReaderSurface> {
           color: cs.onSurface,
         )
         .merge(widget.textStyle);
+    // 图块高度按工具栏显示时的页高封顶，收放工具栏不影响排版。
+    final barsShownHeight = math.max(
+      body.fontSize! * 3,
+      constraints.maxHeight - _pagePadding * 2 - widget.chromeInsets.vertical,
+    );
     return ReaderLayoutSpec(
       width: width.floorToDouble(),
       pageHeight: math.max(
         body.fontSize! * 3,
-        constraints.maxHeight - _pagePadding * 2,
+        constraints.maxHeight - _pagePadding * 2 - _pageChrome.vertical,
       ),
+      figureMaxHeight: barsShownHeight * .8,
       body: body,
       mutedColor: cs.onSurfaceVariant,
       linkColor: cs.primary,
@@ -190,11 +223,30 @@ class ReaderSurfaceState extends State<ReaderSurface> {
     );
   }
 
+  /// 分页模式下当前要让给工具栏的高度。
+  EdgeInsets get _pageChrome =>
+      _controller.mode == ReaderMode.paged && _chromeShown
+      ? widget.chromeInsets
+      : EdgeInsets.zero;
+
   ReaderLayout _layoutFor(ReaderLayoutSpec spec) {
     final current = _layout;
     if (current != null &&
         current.spec == spec &&
         identical(current.model, _controller.model)) {
+      return current;
+    }
+    if (current != null &&
+        identical(current.model, _controller.model) &&
+        current.spec.withPageHeight(spec.pageHeight) == spec) {
+      _layout = current.repaginate(spec);
+      _relocated();
+      return _layout!;
+    }
+    if (current != null &&
+        identical(current.model, _controller.model) &&
+        current.spec.withColorsOf(spec) == spec &&
+        _deferRecolor()) {
       return current;
     }
     final watch = Stopwatch()..start();
@@ -206,8 +258,39 @@ class ReaderSurfaceState extends State<ReaderSurface> {
       );
     }
     _layout = layout;
-    _restorePending = current != null;
+    if (current != null) _relocated();
     return layout;
+  }
+
+  /// 主题渐变（如在外观面板里换强调色）时颜色每帧都在变。第一帧照常
+  /// 重排；紧接着又只差颜色就先沿用当前排版，等颜色停下再按最终颜色排
+  /// 一次，不在渐变的每一帧都重排整篇。
+  bool _deferRecolor() {
+    final now = SchedulerBinding.instance.currentFrameTimeStamp;
+    final last = _recoloredAt;
+    _recoloredAt = now;
+    if (last == null || now == last || now - last >= _recolorSettle) {
+      return false;
+    }
+    _recolorLater?.cancel();
+    _recolorLater = Timer(_recolorSettle, () {
+      _recoloredAt = null;
+      if (mounted) setState(() {});
+    });
+    return true;
+  }
+
+  static const _recolorSettle = Duration(milliseconds: 100);
+  Duration? _recoloredAt;
+  Timer? _recolorLater;
+
+  /// 排版或分页变了，阅读位置要换算回新的滚动偏移或页码。
+  ///
+  /// 分页模式下直接按当前位置所在页重建翻页控制器：等下一帧再跳页的话，
+  /// 这一帧会先按旧页码显示新分页里的另一页。
+  void _relocated() {
+    _restorePending = true;
+    if (_controller.mode == ReaderMode.paged) _builtMode = null;
   }
 
   /// 把 [location] 移入可视区域；滚动模式下已可见则不动。
@@ -705,7 +788,12 @@ class ReaderSurfaceState extends State<ReaderSurface> {
         controller: _scroll,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.symmetric(vertical: _scrollPadding),
+            // 工具栏盖在正文上：首尾多留出栏高，开头与结尾不会压在栏下。
+            // 阅读位置仍按视口顶端下 chromeInsets.top 处的那一行计算。
+            padding: EdgeInsets.only(
+              top: _scrollPadding + widget.chromeInsets.top,
+              bottom: _scrollPadding + widget.chromeInsets.bottom,
+            ),
             sliver: SliverVariedExtentList.builder(
               itemCount: items.length,
               itemExtentBuilder: (i, _) => i < items.length
@@ -747,6 +835,9 @@ class ReaderSurfaceState extends State<ReaderSurface> {
         turnPage(delta > 0 ? 1 : -1);
       },
       child: PageView.builder(
+        // 换了翻页控制器就换一个 PageView：沿用旧的会接过旧页的滚动偏移，
+        // 新控制器的起始页不生效。
+        key: ObjectKey(_pages),
         controller: _pages,
         itemCount: layout.pages.length,
         onPageChanged: (p) {
@@ -762,7 +853,10 @@ class ReaderSurfaceState extends State<ReaderSurface> {
         itemBuilder: (context, p) {
           final page = layout.pages[p];
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: _pagePadding),
+            padding: EdgeInsets.only(
+              top: _pagePadding + _pageChrome.top,
+              bottom: _pagePadding + _pageChrome.bottom,
+            ),
             child: Align(
               alignment: Alignment.topCenter,
               child: SizedBox(
