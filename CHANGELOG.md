@@ -2,6 +2,30 @@
 
 每个版本用 `<!-- release:en -->` 与 `<!-- release:zh -->` 分成英文、中文两段。`scripts/prepare_release.sh` 会把英文安装包放在这两段之前。
 
+## [0.2.2]
+
+<!-- release:en -->
+
+### Changed
+
+- Showing or hiding the reader's toolbars by tapping the page is smooth. The bars slide over the text instead of re-laying out the document on every frame. In scroll mode, text now scrolls under the top bar.
+- Opening the docked side pane and changing the accent colour in the reader no longer stutter. During an accent or light/dark change, the reader's text and link colours update when the animation ends.
+- Library covers load faster and use less memory, and scrolling the library is smoother.
+- Ask AI answers stream more smoothly when earlier answers are on screen.
+- The Ask AI orb stays still when idle and only turns while the AI is thinking, so an open chat no longer redraws the screen constantly.
+- Backup, PDF download and update download use less CPU while reporting progress.
+
+<!-- release:zh -->
+
+### 变更
+
+- 点按页面显示或隐藏阅读器工具栏变得流畅。工具栏从正文上方滑过，不再每一帧都重新排版。滚动模式下，正文会从顶栏下方滚过。
+- 打开停靠侧栏、在阅读器中更换强调色时不再卡顿。强调色或深浅色切换动画期间，正文和链接颜色在动画结束时更新。
+- 文献库封面加载更快、占用内存更少，滚动文献库更顺滑。
+- 屏幕上已有历史回答时，问 AI 的新回答输出更流畅。
+- 问 AI 光球空闲时保持静止，只在 AI 思考时转动，打开对话时不再持续重绘屏幕。
+- 备份、PDF 下载和更新下载在报告进度时占用更少 CPU。
+
 ## [0.2.1]
 
 <!-- release:en -->
