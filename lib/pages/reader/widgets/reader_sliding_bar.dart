@@ -9,7 +9,7 @@ import '../../../core/animation_constants.dart';
 /// 阅读器上下工具栏：收放时整栏滑出屏幕边缘。
 ///
 /// 只做位移，栏下的正文不随之改变尺寸；栏内容包在 [RepaintBoundary] 里，
-/// 动画每帧只合成不重绘。收起后停掉栏内的 ticker（如问 AI 光球的自转）。
+/// 动画每帧只合成不重绘。收起后停掉栏内的 ticker（如问 AI 水獭的眨眼）。
 class ReaderSlidingBar extends StatelessWidget {
   const ReaderSlidingBar({
     super.key,

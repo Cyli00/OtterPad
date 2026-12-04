@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/l10n.dart';
 import '../../../core/folio_look.dart';
-import '../../../widgets/ai_orb.dart';
 import '../../../widgets/floating_surface.dart';
+import '../../../widgets/otter_mascot.dart';
 import '../../../widgets/tactile_press.dart';
 import '../../../services/haptics.dart';
 import '../../../providers/document_translation_provider.dart';
@@ -154,7 +154,7 @@ class ReaderBottomBar extends StatelessWidget {
         ),
         _buildTranslationBottomButton(context),
         // 问 AI 不再是普通图标：一颗会转的光球，是底栏的视觉重心
-        _AskAiOrbButton(
+        _AskAiOtterButton(
           tooltip: l10n.askAi,
           active: activeDock == ReaderDockPane.askAi,
           onTap: onAskAi,
@@ -248,8 +248,8 @@ class ReaderBottomBar extends StatelessWidget {
       };
 }
 
-class _AskAiOrbButton extends StatelessWidget {
-  const _AskAiOrbButton({
+class _AskAiOtterButton extends StatelessWidget {
+  const _AskAiOtterButton({
     required this.tooltip,
     required this.active,
     required this.onTap,
@@ -290,11 +290,7 @@ class _AskAiOrbButton extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                child: AiOrb(
-                  size: 30,
-                  thinking: active,
-                  icon: Symbols.auto_awesome_rounded,
-                ),
+                child: OtterMascot(size: 30, active: active),
               ),
             ),
           ),
