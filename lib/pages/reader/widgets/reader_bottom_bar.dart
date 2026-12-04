@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/l10n.dart';
 import '../../../core/folio_look.dart';
+import '../../../widgets/ai_orb.dart';
 import '../../../widgets/floating_surface.dart';
-import '../../../widgets/otter_mascot.dart';
 import '../../../widgets/tactile_press.dart';
 import '../../../services/haptics.dart';
 import '../../../providers/document_translation_provider.dart';
@@ -153,8 +153,8 @@ class ReaderBottomBar extends StatelessWidget {
           onTap: onOpenOutline,
         ),
         _buildTranslationBottomButton(context),
-        // 问 AI 不是普通图标：一只会眨眼的水獭，是底栏的视觉重心
-        _AskAiOtterButton(
+        // 问 AI 不再是普通图标：一颗会转的光球，是底栏的视觉重心
+        _AskAiOrbButton(
           tooltip: l10n.askAi,
           active: activeDock == ReaderDockPane.askAi,
           onTap: onAskAi,
@@ -248,8 +248,8 @@ class ReaderBottomBar extends StatelessWidget {
       };
 }
 
-class _AskAiOtterButton extends StatelessWidget {
-  const _AskAiOtterButton({
+class _AskAiOrbButton extends StatelessWidget {
+  const _AskAiOrbButton({
     required this.tooltip,
     required this.active,
     required this.onTap,
@@ -290,7 +290,11 @@ class _AskAiOtterButton extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                child: OtterMascot(size: 30, active: active),
+                child: AiOrb(
+                  size: 30,
+                  thinking: active,
+                  icon: Symbols.auto_awesome_rounded,
+                ),
               ),
             ),
           ),
