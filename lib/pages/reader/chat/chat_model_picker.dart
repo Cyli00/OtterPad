@@ -16,12 +16,8 @@ import '../../setting/agent_role_widgets.dart';
 import '../../setting/setting_picker.dart';
 import '../../../core/design_tokens.dart';
 
-/// 桌面下拉菜单宽度：与 `flutter-design` §3.8 同一区间。
-///
-/// 选项行内容自适应会把面板压到最长模型 ID 的宽度，而本面板顶部还带搜索框，
-/// 需要稳定宽度；因此按窗口宽派生并 clamp 到同一区间。
-const double _kMenuMinWidth = 240;
-const double _kMenuMaxWidth = 480;
+/// 桌面下拉菜单固定宽度：顶部带搜索框需要稳定宽度，且要收在 360 宽的问 AI 停靠栏内。
+const double _kMenuWidth = 320;
 
 /// 会话输入框的模型选择器：折叠态一枚 chip，展开态按终端分型，
 /// 与 `SettingPicker` 同一套规则——移动端 bottom sheet，桌面端锚定下拉菜单。
@@ -110,17 +106,19 @@ class ChatModelPicker extends ConsumerWidget {
             ),
           ),
           maximumSize: WidgetStatePropertyAll(
-            Size(_kMenuMaxWidth, pickerMenuMaxHeight(size.height)),
+            Size(_kMenuWidth, pickerMenuMaxHeight(size.height)),
           ),
         ),
         builder: (_, controller, _) => button(
           () => controller.isOpen ? controller.close() : controller.open(),
         ),
         menuChildren: [
-          SizedBox(
-            width: (size.width - 48).clamp(_kMenuMinWidth, _kMenuMaxWidth),
-            height: pickerMenuMaxHeight(size.height),
+          ConstrainedBox(
+            constraints: BoxConstraints.tightFor(
+              width: _kMenuWidth,
+            ).copyWith(maxHeight: pickerMenuMaxHeight(size.height)),
             child: _ModelOptions(
+              compact: true,
               requireImageInput: requireImageInput,
               selected: current,
               onChanged: (option) {
@@ -190,10 +188,14 @@ class _ModelOptions extends ConsumerStatefulWidget {
   final bool requireImageInput;
   final ChatModelSelection? selected;
   final ValueChanged<ChatModelSelection> onChanged;
+
+  /// 桌面下拉菜单：行距与字号收紧到菜单密度，高度随内容。
+  final bool compact;
   const _ModelOptions({
     required this.selected,
     required this.onChanged,
     this.requireImageInput = false,
+    this.compact = false,
   });
 
   @override
@@ -210,6 +212,10 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
     final cs = theme.colorScheme;
     final text = theme.textTheme;
     final l10n = context.l10n;
+    final compact = widget.compact;
+    final gutter = compact ? 12.0 : 24.0;
+    final rowGutter = compact ? 8.0 : 24.0;
+    final iconGap = compact ? 10.0 : 12.0;
 
     final rows = <Widget>[];
     for (final instance in state.instances) {
@@ -226,20 +232,26 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
       if (models.isEmpty) continue;
       rows.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 2),
+          padding: EdgeInsets.fromLTRB(
+            rowGutter,
+            compact ? 10 : 14,
+            rowGutter,
+            2,
+          ),
           child: Row(
             children: [
               AiBrandIcon(name: instance.name, fallback: instance.baseUrl),
-              const SizedBox(width: 12),
+              SizedBox(width: iconGap),
               Expanded(
                 child: Text(
                   instance.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall?.copyWith(
-                    color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: (compact ? text.labelLarge : text.titleSmall)
+                      ?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
               Text(
@@ -273,14 +285,17 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
           TactilePress(
             baseColor: Colors.transparent,
             onTap: () => widget.onChanged(option),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: rowGutter,
+              vertical: compact ? 6 : 8,
+            ),
             child: Semantics(
               selected: isSelected,
               button: true,
               child: Row(
                 children: [
                   AiBrandIcon(name: model, fallback: instance.name),
-                  const SizedBox(width: 12),
+                  SizedBox(width: iconGap),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,12 +304,13 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
                           model,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.bodyLarge?.copyWith(
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: isSelected ? cs.primary : cs.onSurface,
-                          ),
+                          style: (compact ? text.bodyMedium : text.bodyLarge)
+                              ?.copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected ? cs.primary : cs.onSurface,
+                              ),
                         ),
                         if (roles.isNotEmpty)
                           Padding(
@@ -325,17 +341,17 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          padding: EdgeInsets.fromLTRB(gutter, compact ? 12 : 16, gutter, 8),
           child: Text(
             l10n.chatSelectModel,
-            style: text.titleMedium?.copyWith(
+            style: (compact ? text.titleSmall : text.titleMedium)?.copyWith(
               fontWeight: FontWeight.bold,
               color: cs.onSurface,
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 20),
           child: TextField(
             onChanged: (value) =>
                 setState(() => _query = value.trim().toLowerCase()),
@@ -365,9 +381,10 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 borderSide: BorderSide(color: cs.primary, width: 2),
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
+              isDense: compact,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: compact ? 12 : 16,
+                vertical: compact ? 10 : 14,
               ),
             ),
           ),
@@ -383,6 +400,16 @@ class _ModelOptionsState extends ConsumerState<_ModelOptions> {
                     l10n.chatNoModels,
                     textAlign: TextAlign.center,
                     style: text.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                )
+              : compact
+              // MenuAnchor 量取菜单的固有高度，懒加载视口给不出，改用一次性布局的 Column。
+              ? SingleChildScrollView(
+                  primary: false,
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: rows,
                   ),
                 )
               : ListView(
