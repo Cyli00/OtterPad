@@ -55,6 +55,11 @@ async fn webdav_creates_collections_streams_files_and_filters_multistatus_entrie
         .upload(&source, "备份 one.zip", &token, Some(observer.clone()))
         .await
         .unwrap();
+    // 300 KB used to report every 4 KiB chunk (75 events); reports are now
+    // throttled, with the first and last always sent.
+    let uploaded = progress.lock().unwrap().clone();
+    assert!(uploaded.len() < 10, "{} upload reports", uploaded.len());
+    assert_eq!(uploaded.last().unwrap().transferred, 300_000);
     let entries = remote.list(&token).await.unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].name, "备份 one.zip");

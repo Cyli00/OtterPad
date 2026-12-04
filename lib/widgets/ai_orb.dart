@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 /// 问 AI 的形象：一颗由主题色、第三色、第二色旋转扫出的光球。
 ///
-/// 静止时缓慢自转；[thinking] 时转速加快并「呼吸」（缩放 + 外发光起伏），
+/// 空闲时静止；[thinking] 时旋转并「呼吸」（缩放 + 外发光起伏），
 /// 用作头像、思考中状态、阅读器底栏入口与空状态主视觉。
 class AiOrb extends StatefulWidget {
   const AiOrb({
@@ -29,7 +29,7 @@ class AiOrb extends StatefulWidget {
 class _AiOrbState extends State<AiOrb> with SingleTickerProviderStateMixin {
   late final AnimationController _spin = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 6),
+    duration: const Duration(milliseconds: 1600),
   );
 
   @override
@@ -44,12 +44,13 @@ class _AiOrbState extends State<AiOrb> with SingleTickerProviderStateMixin {
     if (old.thinking != widget.thinking) _sync();
   }
 
+  // 只在思考时转：空闲的光球若也自转，对话页（桌面上常停靠在阅读器旁）
+  // 和选区菜单开着时整个窗口都会每帧重绘。
   void _sync() {
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (!widget.thinking || MediaQuery.disableAnimationsOf(context)) {
       _spin.stop();
       return;
     }
-    _spin.duration = Duration(milliseconds: widget.thinking ? 1600 : 6000);
     if (!_spin.isAnimating) _spin.repeat();
   }
 

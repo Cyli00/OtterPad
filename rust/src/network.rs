@@ -157,6 +157,24 @@ pub struct TransferProgress {
 }
 pub type TransferObserver = std::sync::Arc<dyn Fn(TransferProgress) + Send + Sync>;
 
+/// Every report crosses into Dart as one event and redraws a progress bar, so a
+/// report per 4–64 KiB chunk floods the UI thread on large transfers.
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
+
+#[derive(Default)]
+struct ProgressGate(Option<std::time::Instant>);
+impl ProgressGate {
+    /// The first data report and every `last` one always pass.
+    fn due(&mut self, last: bool) -> bool {
+        let now = std::time::Instant::now();
+        let due = last || self.0.is_none_or(|at| now - at >= PROGRESS_INTERVAL);
+        if due {
+            self.0 = Some(now);
+        }
+        due
+    }
+}
+
 struct DownloadTemporary(std::path::PathBuf);
 impl Drop for DownloadTemporary {
     fn drop(&mut self) {
@@ -199,6 +217,8 @@ pub async fn download_to(
     let temporary = DownloadTemporary(temporary_path);
     let mut file = tokio::fs::File::from_std(file);
     let mut transferred = 0u64;
+    let mut reported = 0u64;
+    let mut gate = ProgressGate::default();
     if let Some(progress) = progress {
         progress(TransferProgress { transferred, total });
     }
@@ -220,9 +240,17 @@ pub async fn download_to(
             Ok(())
         })
         .await?;
-        if let Some(progress) = progress {
+        if let Some(progress) = progress
+            && gate.due(total == Some(transferred))
+        {
+            reported = transferred;
             progress(TransferProgress { transferred, total });
         }
+    }
+    if let Some(progress) = progress
+        && reported != transferred
+    {
+        progress(TransferProgress { transferred, total });
     }
     if total.is_some_and(|n| n != transferred) {
         return Err(OtterError::new(
@@ -277,10 +305,13 @@ pub async fn upload_body(
     }
     file.seek(std::io::SeekFrom::Start(0)).await?;
     let mut transferred = 0u64;
-    let stream = tokio_util::io::ReaderStream::new(file).map(move |chunk| {
+    let mut gate = ProgressGate::default();
+    let stream = tokio_util::io::ReaderStream::with_capacity(file, 64 * 1024).map(move |chunk| {
         if let Ok(bytes) = &chunk {
             transferred += bytes.len() as u64;
-            if let Some(progress) = &progress {
+            if let Some(progress) = &progress
+                && gate.due(transferred == length)
+            {
                 progress(TransferProgress {
                     transferred,
                     total: Some(length),
