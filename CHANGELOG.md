@@ -2,65 +2,59 @@
 
 每个版本用 `<!-- release:en -->` 与 `<!-- release:zh -->` 分成英文、中文两段。`scripts/prepare_release.sh` 会把英文安装包放在这两段之前。
 
-## [0.2.2]
-
-<!-- release:en -->
-
-### Changed
-
-- Upgrading from 0.1.x links your files instead of copying them, so the upgrade no longer needs about twice your library's disk space.
-- Floating bars (bottom navigation, reader bottom bar and toolbar, Ask AI composer) use a solid surface instead of a blurred glass effect. The setting is now called "Floating bars".
-
-### Fixed
-
-- If an earlier upgrade left duplicate copies of your 0.1.x files, they are removed on the next start. Only a duplicate with the same size as the copy in your library is removed; your 0.1.x files that are linked are kept.
-
-<!-- release:zh -->
-
-### 变更
-
-- 从 0.1.x 升级时改为链接文件而不是复制，升级不再需要约两倍的文献库磁盘空间。
-- 悬浮底栏（底部导航、阅读器底栏与工具栏、问 AI 输入框）改用实心表面，不再使用模糊玻璃效果。设置项改名为「悬浮底栏」。
-
-### 修复
-
-- 早前升级留下的 0.1.x 文件重复副本，会在下次启动时清理。只有与文献库中大小相同的副本会被删除；已链接的 0.1.x 文件保留。
-
 ## [0.2.1]
 
 <!-- release:en -->
 
 ### Added
 
-- PaddleOCR-VL 1.8 is supported. Its heading levels are kept, and the reader shows them as the document's outline.
-- The reader supports clickable links and renders three-line tables.
-- PaddleOCR model settings are available in OCR settings.
+- OCR settings let you choose the PaddleOCR recognition model. PaddleOCR-VL 1.8 is the default, and extraction uses 1.6 while the cloud service does not offer 1.8 yet. With 1.8, the reader's outline follows the heading levels it recognizes, and Layout Deformation Correction can be turned on.
+- Links in the reader open when you tap them, and bare web addresses become links. Code and algorithm blocks keep their original text, and tables use a three-line style with formulas rendered in cells.
 
 ### Changed
 
-- One font is used across the app, replacing the serif headings. Headers are trimmed to a single line, and library counts are removed from the home header.
-- The collection editor has a phone-friendly layout and a true preview.
+- Upgrading from 0.1.x links your files instead of copying them, so the upgrade no longer needs about twice your library's disk space.
+- Where an upgrade from 0.1.x left two copies of a file (0.2.0 always copied, and a 0.1.x folder on another drive still needs a copy), the 0.1.x copy is deleted on the next start to free the space. A file is deleted only when your library holds a copy of the same size, and files shared with your library through a link are kept. 0.1.x can no longer open the deleted files.
+- Floating bars (bottom navigation, reader toolbar, Ask AI composer) use a solid surface instead of a blurred glass effect. The setting is now called "Floating bars". The reader's bottom bar is see-through with a light blur, so the text underneath stays visible.
+- One font is used across the app, replacing the serif headings. The home screen is back to a one-line header without the date or library counts.
+- On phones, the collection editor uses a single column, its preview matches the real collection card, and the dialog stays above the keyboard.
+- On desktop, the Ask AI model picker fits inside the Ask AI panel and is only as tall as its list.
+- Installers are smaller.
 
 ### Fixed
 
+- On Android, checking for updates, OCR, translation, Ask AI, web search, metadata lookup, PDF downloads, Zotero and sync no longer fail. 0.2.0 could not verify HTTPS certificates on Android.
 - Collection cards no longer show their count twice.
+
+### Upgrade notes
+
+- On Android, 0.2.0 cannot check for updates. Download the APK for this version from the release page and install it over 0.2.0; your library is kept.
 
 <!-- release:zh -->
 
 ### 新增
 
-- 支持 PaddleOCR-VL 1.8，保留其标题层级，阅读器中以此呈现文档大纲。
-- 阅读器支持可点击链接，并能渲染三线表。
-- OCR 设置中可配置 PaddleOCR 模型。
+- OCR 设置可以选择 PaddleOCR 识别模型。默认使用 PaddleOCR-VL 1.8，云端暂未开放 1.8 时自动改用 1.6 提取。使用 1.8 时，阅读器目录按它识别的标题层级排列，并可开启版面形变矫正。
+- 阅读器中的链接点按即可打开，裸露的网址也会变成链接。代码和算法块保留原文，表格以三线表呈现，单元格内的公式正常渲染。
 
 ### 变更
 
-- 全应用统一使用一种字体，取代衬线标题；标题缩减为单行，首页标题去掉文献库计数。
-- 收藏集编辑器提供适配手机的布局和真实预览。
+- 从 0.1.x 升级时改为链接文件而不是复制，升级不再需要约两倍的文献库磁盘空间。
+- 从 0.1.x 升级后同一文件留有两份时（0.2.0 一律复制；0.1.x 文件夹在另一块磁盘上时仍需复制），下次启动会删除 0.1.x 那一份以释放空间。只有文献库里有同样大小的副本时才会删除，通过链接与文献库共用的文件保留。删除后，0.1.x 无法再打开这些文件。
+- 悬浮底栏（底部导航、阅读器工具栏、问 AI 输入框）改用实心表面，不再使用模糊玻璃效果。设置项改名为「悬浮底栏」。阅读器底栏改为半透明磨砂，透出底下的正文。
+- 全应用统一使用一种字体，取代衬线标题。首页恢复单行标题栏，不再显示日期和文献库计数。
+- 手机上的收藏集编辑器改为单列布局，预览与实际收藏集卡片一致，弹窗不再被键盘遮挡。
+- 桌面端问 AI 的模型选择框收在问 AI 面板内，高度随列表长短变化。
+- 安装包更小。
 
 ### 修复
 
+- Android 上的检查更新、OCR、翻译、问 AI、联网搜索、元数据查询、PDF 下载、Zotero 和同步不再失败。0.2.0 在 Android 上无法校验 HTTPS 证书。
 - 收藏集卡片不再重复显示数量。
+
+### 升级说明
+
+- Android 上的 0.2.0 无法检查更新。请在发布页下载本版本的 APK，直接覆盖安装 0.2.0，文献库会保留。
 
 ## [0.2.0]
 
