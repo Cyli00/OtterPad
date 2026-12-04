@@ -153,7 +153,7 @@ class ReaderBottomBar extends StatelessWidget {
           onTap: onOpenOutline,
         ),
         _buildTranslationBottomButton(context),
-        // 问 AI 不再是普通图标：一颗会转的光球，是底栏的视觉重心
+        // 问 AI 不是普通图标：一只会眨眼的水獭，是底栏的视觉重心
         _AskAiOtterButton(
           tooltip: l10n.askAi,
           active: activeDock == ReaderDockPane.askAi,
