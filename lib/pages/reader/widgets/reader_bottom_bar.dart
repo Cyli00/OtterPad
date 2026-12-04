@@ -67,6 +67,7 @@ class ReaderBottomBar extends StatelessWidget {
             bottom: MediaQuery.of(context).padding.bottom + 16,
           ),
           child: BarSurface(
+            frosted: true,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -118,6 +119,7 @@ class ReaderBottomBar extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: FloatingSurface(
+          frosted: true,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: SizedBox(height: 60, child: _buildActionRow(context)),
         ),

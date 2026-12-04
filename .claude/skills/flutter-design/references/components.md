@@ -204,11 +204,11 @@ SegmentedButton 的项目样式：
 | 项 | 规范 |
 |---|---|
 | 开关 | 「通用设置 › 界面 › 悬浮底栏」，`ThemeNotifier.setFloatingBars`；默认开 |
-| 面板 | `FloatingSurface`：当前主题的 `surfaceContainerLowest` 实色 + `AppStroke` 细线 + `AppShadows.bar`，不做背景模糊；`radius` 为空时是胶囊 |
+| 面板 | `FloatingSurface`：当前主题的 `surfaceContainerLowest` 实色 + `AppStroke` 细线 + `AppShadows.bar`，不做背景模糊；`radius` 为空时是胶囊；`frosted` 时改为 `surfaceContainerLowest` 半透明（浅 50% / 深 45%）+ sigma 4 背景模糊，只给阅读器底栏用 |
 | 切换 | 需要两种样式的栏用 `BarSurface`，关时退回 `surfaceContainerHigh` 实色 + 细线 |
 | 底部导航 | 开时 `AdaptiveScaffold` 设 `extendBody`，`AdaptiveBottomNavigation` 换成 `FloatingNav`：每项 112 宽、64 高；`primaryContainer` 指示器左右两条边各走一套弹簧，前缘 `kMotionSpatialFast`、后缘 `kMotionSpatialSteady`，移动时被拉长并略压扁 |
 | 内容避让 | 悬浮时内容延伸到栏下：列表底部要加 `MediaQuery.paddingOf(context).bottom`，`SafeArea(bottom: false)` |
-| 阅读器 | 悬浮时底栏叠在内容上，随工具栏显隐滑出 96px 并淡出，隐藏时 `IgnorePointer` |
+| 阅读器 | 悬浮时底栏叠在内容上、用 `frosted` 面板透出正文，随工具栏显隐滑出 96px 并淡出，隐藏时 `IgnorePointer` |
 
 ## 问 AI
 
