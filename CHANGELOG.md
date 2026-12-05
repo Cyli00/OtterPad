@@ -2,6 +2,20 @@
 
 每个版本用 `<!-- release:en -->` 与 `<!-- release:zh -->` 分成英文、中文两段。`scripts/prepare_release.sh` 会把英文安装包放在这两段之前。
 
+## [0.2.3]
+
+<!-- release:en -->
+
+### Fixed
+
+- Reading progress is saved as soon as the app goes to the background. Before, closing the app from recent apps right after scrolling could reopen the document at the previous position.
+
+<!-- release:zh -->
+
+### 修复
+
+- 应用切到后台时立即保存阅读进度。此前刚滚动完就从最近任务里划掉应用，重新打开时会回到之前的位置。
+
 ## [0.2.2]
 
 <!-- release:en -->
