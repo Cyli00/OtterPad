@@ -9,12 +9,14 @@
 ### Fixed
 
 - Reading progress is saved as soon as the app goes to the background. Before, closing the app from recent apps right after scrolling could reopen the document at the previous position.
+- On phones, the reader's top toolbar no longer covers the status bar after the toolbars are hidden.
 
 <!-- release:zh -->
 
 ### 修复
 
 - 应用切到后台时立即保存阅读进度。此前刚滚动完就从最近任务里划掉应用，重新打开时会回到之前的位置。
+- 在手机上，阅读器收起工具栏后，顶栏不再盖住状态栏。
 
 ## [0.2.2]
 
