@@ -36,7 +36,7 @@ class ReaderSlidingBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final sign = edge == AxisDirection.up ? -1.0 : 1.0;
     final animate = !MediaQuery.disableAnimationsOf(context);
-    return ValueListenableBuilder<bool>(
+    final bar = ValueListenableBuilder<bool>(
       valueListenable: shown,
       builder: (context, shown, child) => IgnorePointer(
         ignoring: !shown,
@@ -56,6 +56,10 @@ class ReaderSlidingBar extends StatelessWidget {
         child: RepaintBoundary(child: child),
       ),
     );
+    // 位移不算溢出，外层 Stack 不会裁掉它：顶栏收起后会停在安全区上方，
+    // 正好叠在系统状态栏上。顶栏裁在自身范围内，收起时缩进状态栏下沿。
+    // 底栏滑出屏幕底边，不用裁；悬浮底栏还要留出回弹和阴影。
+    return edge == AxisDirection.up ? ClipRect(child: bar) : bar;
   }
 }
 
