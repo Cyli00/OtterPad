@@ -23,58 +23,12 @@ OtterPad 在 PaddleOCR-VL 的基础上做了一套图表提取与版面重排引
 
 ## 界面预览
 
-### 移动端
-
-同一篇文献在小屏上的重排阅读、图表提取与全文问答。
+同一篇文献先在手机上重排阅读，逐段切换成双语对照；再把窗口拉宽成桌面布局，在正文旁边问 AI，最后回到文献库。
 
 <div align="center">
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <b>PDF 阅读</b><br/>
-      <img src="./screenshots/mobile-pdf-framed.png" width="280" alt="移动端 PDF 阅读，保留原始版面"/>
-    </td>
-    <td align="center" width="50%">
-      <b>双语重排</b><br/>
-      <img src="./screenshots/mobile-reading-bilingual-framed.png" width="280" alt="移动端重排阅读，原文段落与译文对照"/>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <b>图表提取</b><br/>
-      <img src="./screenshots/mobile-figures-framed.png" width="280" alt="移动端从论文中提取的图表列表"/>
-    </td>
-    <td align="center" width="50%">
-      <b>全文问答</b><br/>
-      <img src="./screenshots/mobile-ai-framed.png" width="280" alt="移动端基于提取全文与图表的 AI 问答"/>
-    </td>
-  </tr>
-</table>
-</div>
-
-### 桌面端
-
-同页原文与译文左右对照，图表侧栏随时查阅。
-
-<div align="center">
-<table>
-  <tr>
-    <td colspan="2" align="center">
-      <b>文献库</b><br/>
-      <img src="./screenshots/desktop-library.png" alt="桌面端文献库，含封面、元数据与阅读进度"/>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <b>PDF 双排对照</b><br/>
-      <img src="./screenshots/desktop-pdf-bilingual.png" alt="桌面端 PDF 页面，左侧原文、右侧译文"/>
-    </td>
-    <td align="center" width="50%">
-      <b>重排阅读与图表侧栏</b><br/>
-      <img src="./screenshots/desktop-reading.png" alt="桌面端双语重排阅读，含高亮标注与图表侧栏"/>
-    </td>
-  </tr>
-</table>
+  <a href="./media/otterpad-promo.mp4"><img src="./media/otterpad-promo.webp" width="100%" alt="OtterPad 在手机上重排文献并切换双语阅读，随后窗口拉宽为桌面阅读器，打开 AI 问答侧栏并回到文献库"/></a>
+  <br/>
+  <sub>动图预览 · <a href="./media/otterpad-promo.mp4">MP4（1080p）</a></sub>
 </div>
 
 ## 主要功能

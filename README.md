@@ -23,58 +23,12 @@ OtterPad uses PaddleOCR-VL under the hood to power a figure extraction and layou
 
 ## Screenshots
 
-### Mobile
-
-The same paper reflowed for a phone, with figure extraction and full-text Q&amp;A.
+One paper, reflowed on a phone and translated paragraph by paragraph. Then the same window widens into the desktop layout, with Ask AI beside the page and the library behind it.
 
 <div align="center">
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <b>PDF Reader</b><br/>
-      <img src="./docs/screenshots/mobile-pdf-framed.png" width="280" alt="Mobile PDF reader showing the original page layout"/>
-    </td>
-    <td align="center" width="50%">
-      <b>Bilingual Reflow</b><br/>
-      <img src="./docs/screenshots/mobile-reading-bilingual-framed.png" width="280" alt="Mobile reflowed reading with the original paragraph and its translation"/>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <b>Figure Extraction</b><br/>
-      <img src="./docs/screenshots/mobile-figures-framed.png" width="280" alt="Mobile figure list extracted from the paper"/>
-    </td>
-    <td align="center" width="50%">
-      <b>Full-Text Q&amp;A</b><br/>
-      <img src="./docs/screenshots/mobile-ai-en-framed.png" width="280" alt="Mobile AI chat grounded in the extracted full text and figures"/>
-    </td>
-  </tr>
-</table>
-</div>
-
-### Desktop
-
-Read the original and the translation side by side, with figures docked beside the page.
-
-<div align="center">
-<table>
-  <tr>
-    <td colspan="2" align="center">
-      <b>Library</b><br/>
-      <img src="./docs/screenshots/desktop-library-en.png" alt="Desktop document library with covers, metadata, and reading progress"/>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <b>Bilingual PDF Reading</b><br/>
-      <img src="./docs/screenshots/desktop-pdf-bilingual.png" alt="Desktop PDF page with the original on the left and the translation on the right"/>
-    </td>
-    <td align="center" width="50%">
-      <b>Reflow Reading &amp; Figure Sidebar</b><br/>
-      <img src="./docs/screenshots/desktop-reading.png" alt="Desktop bilingual reflow reading with highlights and a figure sidebar"/>
-    </td>
-  </tr>
-</table>
+  <a href="./docs/media/otterpad-promo.mp4"><img src="./docs/media/otterpad-promo.webp" width="100%" alt="OtterPad on a phone reflowing a paper and switching to bilingual reading, then widening into the desktop reader with the Ask AI pane and the library"/></a>
+  <br/>
+  <sub>Animated preview · <a href="./docs/media/otterpad-promo.mp4">MP4 (1080p)</a></sub>
 </div>
 
 ## What It Does
