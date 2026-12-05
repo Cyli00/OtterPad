@@ -28,7 +28,7 @@ One paper, reflowed on a phone and translated paragraph by paragraph. Then the s
 <div align="center">
   <a href="./docs/media/otterpad-promo.mp4"><img src="./docs/media/otterpad-promo.webp" width="100%" alt="OtterPad on a phone reflowing a paper and switching to bilingual reading, then widening into the desktop reader with the Ask AI pane and the library"/></a>
   <br/>
-  <sub>Animated preview · <a href="./docs/media/otterpad-promo.mp4">MP4 (1080p)</a></sub>
+  <sub>Animated preview, silent · <a href="./docs/media/otterpad-promo.mp4">MP4 (1080p, with sound)</a></sub>
 </div>
 
 ## What It Does

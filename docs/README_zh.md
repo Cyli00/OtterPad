@@ -28,7 +28,7 @@ OtterPad 在 PaddleOCR-VL 的基础上做了一套图表提取与版面重排引
 <div align="center">
   <a href="./media/otterpad-promo.mp4"><img src="./media/otterpad-promo.webp" width="100%" alt="OtterPad 在手机上重排文献并切换双语阅读，随后窗口拉宽为桌面阅读器，打开 AI 问答侧栏并回到文献库"/></a>
   <br/>
-  <sub>动图预览 · <a href="./media/otterpad-promo.mp4">MP4（1080p）</a></sub>
+  <sub>动图预览（无声） · <a href="./media/otterpad-promo.mp4">MP4（1080p，有音效）</a></sub>
 </div>
 
 ## 主要功能

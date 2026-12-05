@@ -1,6 +1,6 @@
 # README 宣传视频
 
-`otterpad-promo.mp4`（1920×1080，30 fps，25 秒，H.264，无音轨）与 `otterpad-promo.webp`（960 宽，12 fps 动图）为同一条片子，2026-12-05 制作，替代 README「界面预览 / Screenshots」一节原先的截图表格。GitHub README 里提交进仓库的 mp4 不会内联播放，所以正文放 webp 动图，点击打开 mp4。
+`otterpad-promo.mp4`（1920×1080，30 fps，25 秒，H.264，AAC 音效）与 `otterpad-promo.webp`（960 宽，12 fps 动图）为同一条片子，2026-12-05 制作，替代 README「界面预览 / Screenshots」一节原先的截图表格。GitHub README 里提交进仓库的 mp4 不会内联播放，所以正文放 webp 动图，点击打开 mp4。动图本身带不了声音，音效只在 mp4 里。
 
 ## 镜头
 
@@ -20,5 +20,23 @@
 - 版面识别、翻译和 AI 回答由本地替身服务返回预先写好的内容，采集时没有请求 PaddleOCR 或任何大模型服务；AI 回答的文字是脚本内容，不代表模型实际输出。
 - 采集环境不含个人配置、密钥或通知。
 - 合成参照 onetake 技能的方法（节拍、停顿、元素承接、跟拍镜头、快门运动模糊），用 Python（NumPy / OpenCV）逐帧合成后由 ffmpeg 编码。
+
+## 音效
+
+16 个录制音效全部来自 [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit)（CC0 1.0，可商用、可再分发、不要求署名），取自 npm 包 `@fastmotion/sfx` 0.4.0 中的同版本副本（上游 1.0.0，提交 `92780e7`）。只用音效、没有配乐，大部分时间留白：
+
+| 时间 | 画面 | 音效 |
+| --- | --- | --- |
+| 0.3 s | 开场 | `whoosh-slow-soft` |
+| 1.5 s | 手指开始滚动 | `swipe-slow-soft` |
+| 4.3 s | 点翻译按钮 / 译文出现 | `click-tap-firm`、`shimmer-short-soft` |
+| 6.7–9.9 s | 窗口拉宽 / 落定 | `whoosh-slow-medium`、`click-latch-soft` |
+| 10.6 s | 点 Ask AI，侧栏滑入 | `click-mouse-medium`、`swipe-medium-soft` |
+| 11.7–12.9 s | 输入问题、点发送 | `keyboard-typing-quick-medium`、`click-mouse-soft`、`pop-small-in` |
+| 13.2–16.5 s | 回答开始、每个要点出现 | `digital-blip-subtle`、`data-tick` |
+| 19.5 s | 拉回文献库 | `whoosh-medium-soft` |
+| 22.2 s | 窗口收成图标 | `reverse-whoosh-medium-soft`、`data-number-land` |
+
+混音：按音效库自带的响度数据定电平，共用一个短混响房间，整体约 −22 LUFS，峰值 −3.9 dBFS。
 
 更新时请保持 README 中英文两处引用一致；`docs/screenshots/` 下的截图仍供官网预览图使用，未删除。
