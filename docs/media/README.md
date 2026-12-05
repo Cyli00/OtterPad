@@ -23,19 +23,20 @@
 
 ## 音效
 
-16 个录制音效全部来自 [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit)（CC0 1.0，可商用、可再分发、不要求署名），取自 npm 包 `@fastmotion/sfx` 0.4.0 中的同版本副本（上游 1.0.0，提交 `92780e7`）。只用音效、没有配乐，大部分时间留白：
+10 个录制音效全部来自 [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit)（CC0 1.0，可商用、可再分发、不要求署名），取自 npm 包 `@fastmotion/sfx` 0.4.0 中的同版本副本（上游 1.0.0，提交 `92780e7`）。风格参考卡牌游戏的界面音效：只用短促、干脆的卡片落桌、按键、气泡和马林巴单音，不用呼呼声、滑动和刮擦声；没有配乐，大部分时间留白：
 
 | 时间 | 画面 | 音效 |
 | --- | --- | --- |
-| 0.3 s | 开场 | `whoosh-slow-soft` |
-| 1.5 s | 手指开始滚动 | `swipe-slow-soft` |
-| 4.3 s | 点翻译按钮 / 译文出现 | `click-tap-firm`、`shimmer-short-soft` |
-| 6.7–9.9 s | 窗口拉宽 / 落定 | `whoosh-slow-medium`、`click-latch-soft` |
-| 10.6 s | 点 Ask AI，侧栏滑入 | `click-mouse-medium`、`swipe-medium-soft` |
-| 11.7–12.9 s | 输入问题、点发送 | `keyboard-typing-quick-medium`、`click-mouse-soft`、`pop-small-in` |
-| 13.2–16.5 s | 回答开始、每个要点出现 | `digital-blip-subtle`、`data-tick` |
-| 19.5 s | 拉回文献库 | `whoosh-medium-soft` |
-| 22.2 s | 窗口收成图标 | `reverse-whoosh-medium-soft`、`data-number-land` |
+| 1.5 s | 手指开始滚动 | `foley-card-touch` |
+| 4.3 s | 点翻译按钮 / 译文出现 | `click-button-firm` + `foley-card-touch`、`pop-medium-in` |
+| 7.4–9.2 s | 窗口拉宽 | `foley-card-touch` ×4，音高逐级升高 |
+| 9.9 s | 窗口落定 | `data-number-land` |
+| 10.6 s | 点 Ask AI，侧栏出现 | `click-button-firm`、`pop-small-in` |
+| 11.7–12.6 s | 输入问题 | `keyboard-letter-soft` ×6，轻微变调 |
+| 12.9 s | 点发送 | `click-button-firm`、`pop-medium-in` |
+| 13.9 / 14.9 / 16.5 s | 每个回答要点出现 | `tone-step-1` → `tone-step-2` → `tone-step-3`，逐级升高 |
+| 19.5 s | 拉回文献库 | `foley-card-touch` ×2，像发两张牌 |
+| 22.2 s | 窗口收成图标 | `data-number-land` + `tone-step-5`、`foley-card-touch` |
 
 混音：按音效库自带的响度数据定电平，共用一个短混响房间，整体约 −22 LUFS，峰值 −3.9 dBFS。
 
